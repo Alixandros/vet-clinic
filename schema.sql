@@ -39,3 +39,5 @@ SELECT * FROM owners
 SELECT * FROM pets
 
 SELECT * FROM appointments
+
+ALTER TABLE pets ADD COLUMN photo TEXT;
