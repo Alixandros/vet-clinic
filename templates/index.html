@@ -67,7 +67,7 @@
     <table>
       <thead>
         <tr><th>#</th><th>Питомец</th><th>Владелец</th><th>Когда</th>
-            <th>Статус</th><th>Причина</th><th></th></tr>
+            <th>Статус</th><th>Причина</th><th>Действия</th></tr>
       </thead>
       <tbody>
         {% for a in appointments %}
@@ -78,8 +78,7 @@
           <td>{{ a.scheduled_at }}</td>
           <td><span class="badge {{ a.status }}">{{ a.status }}</span></td>
           <td>{{ a.reason or '—' }}
-            {% if a.reschedule_reason %}<br><em style="color:#888;font-size:12px">
-              перенос: {{ a.reschedule_reason }}</em>{% endif %}
+            {% if a.reschedule_reason %}<br><em style="color:#888;font-size:12px">перенос: {{ a.reschedule_reason }}</em>{% endif %}
           </td>
           <td>
             {% if a.status == 'scheduled' %}
@@ -88,6 +87,10 @@
               </form>
               <form method="post" action="/form/appointment/{{ a.id }}/cancel" style="display:inline">
                 <button class="small danger" type="submit">Отменить</button>
+              </form>
+            {% elif a.status == 'done' %}
+              <form method="post" action="/form/appointment/{{ a.id }}/reopen" style="display:inline">
+                <button class="small" type="submit" style="background-color: #2a7a5c;">Открыть заново</button>
               </form>
             {% endif %}
           </td>
@@ -100,9 +103,7 @@
   <div class="card">
     <h2>Питомцы</h2>
     <table>
-      <thead>
-        <tr><th>#</th><th>Фото</th><th>Кличка</th><th>Вид</th><th>Владелец</th></tr>
-      </thead>
+      <thead><tr><th>#</th><th>Фото</th><th>Кличка</th><th>Вид</th><th>Владелец</th></tr></thead>
       <tbody>
         {% for p in pets %}
         <tr>
