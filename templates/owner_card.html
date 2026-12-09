@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="grid-column: span 2;">
+    <a href="/" style="text-decoration: none; color: #2a7a5c; margin-bottom: 10px; display: inline-block;">&larr; На главную</a>
+    <h2>Карточка владельца</h2>
+    
+    <div style="display: flex; gap: 20px; margin-top: 20px;">
+        <div>
+            {% if owner.photo %}
+                <img src="{{ url_for('static', filename='uploads/' + owner.photo) }}" style="width: 150px; height: 150px; object-fit: cover; border-radius: 50%;">
+            {% else %}
+                <div style="width: 150px; height: 150px; background: #eee; display: flex; align-items: center; justify-content: center; border-radius: 50%;">Нет фото</div>
+            {% endif %}
+        </div>
+        
+        <div style="flex-grow: 1;">
+            <form method="post" action="/owner/{{ owner.id }}/edit" enctype="multipart/form-data">
+                <label>ФИО</label>
+                <input name="full_name" value="{{ owner.full_name }}" required>
+                <label>Телефон</label>
+                <input name="phone" value="{{ owner.phone }}" required>
+                <label>Email</label>
+                <input name="email" type="email" value="{{ owner.email or '' }}">
+                <label>Заменить фото</label>
+                <input name="photo" type="file" accept="image/*">
+                <button type="submit" style="margin-top: 10px;">Сохранить изменения</button>
+            </form>
+        </div>
+    </div>
+
+    <div style="margin-top: 20px; border-top: 1px solid #eee; padding-top: 20px;">
+        <h3>Питомцы ({{ owner.pets|length }})</h3>
+        <ul>
+            {% for p in owner.pets %}
+                <li><a href="/pet/{{ p.id }}">{{ p.name }} ({{ p.species }})</a></li>
+            {% else %}
+                <li>Нет питомцев</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}

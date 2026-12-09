@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="grid-column: span 2;">
+    <a href="/pet/{{ pet.id }}" style="text-decoration: none; color: #2a7a5c; margin-bottom: 10px; display: inline-block;">&larr; Назад в карточку</a>
+    <h2>История визитов: {{ pet.name }}</h2>
+    
+    {% if appointments %}
+        <table style="margin-top: 20px;">
+            <thead>
+                <tr>
+                    <th>Дата и время</th>
+                    <th>Статус</th>
+                    <th>Причина</th>
+                    <th>Примечания</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for a in appointments %}
+                <tr>
+                    <td>{{ a.scheduled_at }}</td>
+                    <td><span class="badge {{ a.status }}">{{ a.status }}</span></td>
+                    <td>{{ a.reason or '—' }}</td>
+                    <td>{{ a.reschedule_reason or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p style="margin-top: 20px; color: #666;">У этого питомца пока нет истории визитов.</p>
+    {% endif %}
+</div>
+{% endblock %}

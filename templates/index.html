@@ -37,11 +37,8 @@
       <input name="breed">
       <label>Дата рождения</label>
       <input name="birth_date" type="date">
-      
-      <!-- НОВОЕ ПОЛЕ: Загрузка фото -->
       <label>Фотография питомца</label>
       <input name="photo" type="file" accept="image/*">
-      
       <button type="submit">Добавить</button>
     </form>
   </div>
@@ -104,13 +101,7 @@
     <h2>Питомцы</h2>
     <table>
       <thead>
-        <tr>
-          <th>#</th>
-          <th>Фото</th> <!-- НОВАЯ КОЛОНКА -->
-          <th>Кличка</th>
-          <th>Вид</th>
-          <th>Владелец</th>
-        </tr>
+        <tr><th>#</th><th>Фото</th><th>Кличка</th><th>Вид</th><th>Владелец</th></tr>
       </thead>
       <tbody>
         {% for p in pets %}
@@ -118,12 +109,12 @@
           <td>{{ p.id }}</td>
           <td>
             {% if p.photo %}
-              <img src="{{ url_for('static', filename='uploads/' + p.photo) }}" alt="Фото" style="width: 50px; height: 50px; object-fit: cover; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+              <img src="{{ url_for('static', filename='uploads/' + p.photo) }}" alt="Фото" style="width: 50px; height: 50px; object-fit: cover; border-radius: 50%;">
             {% else %}
               <span style="color: #999; font-size: 12px;">Нет фото</span>
             {% endif %}
           </td>
-          <td>{{ p.name }}</td>
+          <td><a href="/pet/{{ p.id }}" style="color: #2a7a5c; font-weight: bold;">{{ p.name }}</a></td>
           <td>{{ p.species }}</td>
           <td>{{ p.owner.full_name if p.owner else '—' }}</td>
         </tr>
@@ -138,8 +129,12 @@
       <thead><tr><th>#</th><th>ФИО</th><th>Телефон</th><th>Email</th></tr></thead>
       <tbody>
         {% for o in owners %}
-        <tr><td>{{ o.id }}</td><td>{{ o.full_name }}</td>
-              <td>{{ o.phone }}</td><td>{{ o.email or '—' }}</td></tr>
+        <tr>
+          <td>{{ o.id }}</td>
+          <td><a href="/owner/{{ o.id }}" style="color: #2a7a5c; font-weight: bold;">{{ o.full_name }}</a></td>
+          <td>{{ o.phone }}</td>
+          <td>{{ o.email or '—' }}</td>
+        </tr>
         {% endfor %}
       </tbody>
     </table>

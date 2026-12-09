@@ -9,8 +9,22 @@ app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:1111@localhost:5432/DIPLOMS'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static', 'uploads')
-app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # 5 мегабайт
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024
 db.init_app(app)
+
+def delete_old_photo(filename):
+    if filename:
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        if os.path.exists(filepath):
+            os.remove(filepath)
+
+def save_photo(file):
+    if file and file.filename:
+        filename = secure_filename(file.filename)
+        unique_filename = f"{uuid.uuid4().hex}_{filename}"
+        file.save(os.path.join(app.config['UPLOAD_FOLDER'], unique_filename))
+        return unique_filename
+    return None
 
 def init_db():
     with app.app_context():
@@ -41,6 +55,53 @@ def index():
         appointments=Appointment.query.order_by(Appointment.scheduled_at).all(),
     )
 
+@app.route('/pet/<int:pet_id>')
+def pet_card(pet_id):
+    pet = Pet.query.get_or_404(pet_id)
+    return render_template('pet_card.html', pet=pet)
+
+@app.route('/owner/<int:owner_id>')
+def owner_card(owner_id):
+    owner = Owner.query.get_or_404(owner_id)
+    return render_template('owner_card.html', owner=owner)
+
+@app.route('/pet/<int:pet_id>/history')
+def pet_history(pet_id):
+    pet = Pet.query.get_or_404(pet_id)
+    appointments = Appointment.query.filter_by(pet_id=pet.id).order_by(Appointment.scheduled_at.desc()).all()
+    return render_template('pet_history.html', pet=pet, appointments=appointments)
+
+@app.route('/pet/<int:pet_id>/edit', methods=['POST'])
+def edit_pet(pet_id):
+    pet = Pet.query.get_or_404(pet_id)
+    pet.name = request.form['name']
+    pet.species = request.form['species']
+    pet.breed = request.form.get('breed')
+    pet.birth_date = request.form.get('birth_date')
+    
+    new_photo = save_photo(request.files.get('photo'))
+    if new_photo:
+        delete_old_photo(pet.photo)
+        pet.photo = new_photo
+        
+    db.session.commit()
+    return redirect(url_for('pet_card', pet_id=pet.id))
+
+@app.route('/owner/<int:owner_id>/edit', methods=['POST'])
+def edit_owner(owner_id):
+    owner = Owner.query.get_or_404(owner_id)
+    owner.full_name = request.form['full_name']
+    owner.phone = request.form['phone']
+    owner.email = request.form.get('email')
+    
+    new_photo = save_photo(request.files.get('photo'))
+    if new_photo:
+        delete_old_photo(owner.photo)
+        owner.photo = new_photo
+        
+    db.session.commit()
+    return redirect(url_for('owner_card', owner_id=owner.id))
+
 @app.route('/api/owners', methods=['GET', 'POST'])
 def owners_api():
     if request.method == 'GET':
@@ -48,8 +109,7 @@ def owners_api():
     data = request.get_json() or {}
     if not data.get('full_name') or not data.get('phone'):
         return jsonify({'error': 'full_name и phone обязательны'}), 400
-    o = Owner(full_name=data['full_name'], phone=data['phone'],
-              email=data.get('email'))
+    o = Owner(full_name=data['full_name'], phone=data['phone'], email=data.get('email'))
     db.session.add(o)
     db.session.commit()
     return jsonify(o.to_dict()), 201
@@ -62,9 +122,8 @@ def pets_api():
     for f in ('owner_id', 'name', 'species'):
         if not data.get(f):
             return jsonify({'error': f'{f} обязателен'}), 400
-    p = Pet(owner_id=data['owner_id'], name=data['name'],
-            species=data['species'], breed=data.get('breed'),
-            birth_date=data.get('birth_date'))
+    p = Pet(owner_id=data['owner_id'], name=data['name'], species=data['species'],
+            breed=data.get('breed'), birth_date=data.get('birth_date'))
     db.session.add(p)
     db.session.commit()
     return jsonify(p.to_dict()), 201
@@ -73,14 +132,11 @@ def pets_api():
 def appointments_api():
     if request.method == 'GET':
         return jsonify([a.to_dict() for a in Appointment.query.all()])
-
     data = request.get_json() or {}
     if not data.get('pet_id') or not data.get('scheduled_at'):
         return jsonify({'error': 'pet_id и scheduled_at обязательны'}), 400
-    a = Appointment(pet_id=data['pet_id'],
-                    scheduled_at=data['scheduled_at'],
-                    reason=data.get('reason'),
-                    status='scheduled')
+    a = Appointment(pet_id=data['pet_id'], scheduled_at=data['scheduled_at'],
+                    reason=data.get('reason'), status='scheduled')
     db.session.add(a)
     db.session.commit()
     return jsonify(a.to_dict()), 201
@@ -113,34 +169,18 @@ def reschedule_appointment(appt_id):
 
 @app.route('/form/owner', methods=['POST'])
 def form_owner():
-    db.session.add(Owner(
-        full_name=request.form['full_name'],
-        phone=request.form['phone'],
-        email=request.form.get('email')
-    ))
+    db.session.add(Owner(full_name=request.form['full_name'], phone=request.form['phone'],
+                         email=request.form.get('email')))
     db.session.commit()
     return redirect(url_for('index'))
 
 @app.route('/form/pet', methods=['POST'])
 def form_pet():
-    photo_filename = None
-    file = request.files.get('photo')
-    
-    if file and file.filename:
-        filename = secure_filename(file.filename)
-        unique_filename = f"{uuid.uuid4().hex}_{filename}"
-        
-        # Сохраняем файл на диск (в папку static/uploads)
-        file.save(os.path.join(app.config['UPLOAD_FOLDER'], unique_filename))
-        photo_filename = unique_filename
-
+    photo_filename = save_photo(request.files.get('photo'))
     db.session.add(Pet(
-        owner_id=int(request.form['owner_id']),
-        name=request.form['name'],
-        species=request.form['species'],
-        breed=request.form.get('breed'),
-        birth_date=request.form.get('birth_date'),
-        photo=photo_filename  # <-- передаем имя файла
+        owner_id=int(request.form['owner_id']), name=request.form['name'],
+        species=request.form['species'], breed=request.form.get('breed'),
+        birth_date=request.form.get('birth_date'), photo=photo_filename
     ))
     db.session.commit()
     return redirect(url_for('index'))
@@ -148,10 +188,8 @@ def form_pet():
 @app.route('/form/appointment', methods=['POST'])
 def form_appointment():
     db.session.add(Appointment(
-        pet_id=int(request.form['pet_id']),
-        scheduled_at=request.form['scheduled_at'],
-        reason=request.form.get('reason'),
-        status='scheduled'
+        pet_id=int(request.form['pet_id']), scheduled_at=request.form['scheduled_at'],
+        reason=request.form.get('reason'), status='scheduled'
     ))
     db.session.commit()
     return redirect(url_for('index'))

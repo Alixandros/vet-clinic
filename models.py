@@ -8,11 +8,13 @@ class Owner(db.Model):
     full_name = db.Column(db.String(200), nullable=False)
     phone = db.Column(db.String(30), nullable=False)
     email = db.Column(db.String(150))
+    photo = db.Column(db.String(255))  # <-- ДОБАВЛЕНО
     pets = db.relationship('Pet', backref='owner', cascade='all, delete-orphan')
 
     def to_dict(self):
         return {'id': self.id, 'full_name': self.full_name,
-                'phone': self.phone, 'email': self.email}
+                'phone': self.phone, 'email': self.email,
+                'photo': self.photo}  # <-- ДОБАВЛЕНО
 
 class Pet(db.Model):
     __tablename__ = 'pets'
@@ -22,13 +24,13 @@ class Pet(db.Model):
     species = db.Column(db.String(50), nullable=False)
     breed = db.Column(db.String(100))
     birth_date = db.Column(db.String(20))
-    photo = db.Column(db.String(255)) 
+    photo = db.Column(db.String(255))
 
     def to_dict(self):
         return {'id': self.id, 'owner_id': self.owner_id, 'name': self.name,
                 'species': self.species, 'breed': self.breed,
                 'birth_date': self.birth_date,
-                'photo': self.photo,  # --- НОВОЕ ---
+                'photo': self.photo,
                 'owner_name': self.owner.full_name if self.owner else None}
 
 class Appointment(db.Model):
