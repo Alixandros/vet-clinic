@@ -17,7 +17,7 @@
 
   <div class="card">
     <h2>Новый питомец</h2>
-    <form method="post" action="/form/pet">
+    <form method="post" action="/form/pet" enctype="multipart/form-data">
       <label>Владелец</label>
       <select name="owner_id" required>
         {% for o in owners %}
@@ -37,6 +37,11 @@
       <input name="breed">
       <label>Дата рождения</label>
       <input name="birth_date" type="date">
+      
+      <!-- НОВОЕ ПОЛЕ: Загрузка фото -->
+      <label>Фотография питомца</label>
+      <input name="photo" type="file" accept="image/*">
+      
       <button type="submit">Добавить</button>
     </form>
   </div>
@@ -98,11 +103,27 @@
   <div class="card">
     <h2>Питомцы</h2>
     <table>
-      <thead><tr><th>#</th><th>Кличка</th><th>Вид</th><th>Владелец</th></tr></thead>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Фото</th> <!-- НОВАЯ КОЛОНКА -->
+          <th>Кличка</th>
+          <th>Вид</th>
+          <th>Владелец</th>
+        </tr>
+      </thead>
       <tbody>
         {% for p in pets %}
         <tr>
-          <td>{{ p.id }}</td><td>{{ p.name }}</td>
+          <td>{{ p.id }}</td>
+          <td>
+            {% if p.photo %}
+              <img src="{{ url_for('static', filename='uploads/' + p.photo) }}" alt="Фото" style="width: 50px; height: 50px; object-fit: cover; border-radius: 50%; box-shadow: 0 2px 4px rgba(0,0,0,0.1);">
+            {% else %}
+              <span style="color: #999; font-size: 12px;">Нет фото</span>
+            {% endif %}
+          </td>
+          <td>{{ p.name }}</td>
           <td>{{ p.species }}</td>
           <td>{{ p.owner.full_name if p.owner else '—' }}</td>
         </tr>

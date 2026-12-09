@@ -2,7 +2,6 @@ from flask_sqlalchemy import SQLAlchemy
 
 db = SQLAlchemy()
 
-
 class Owner(db.Model):
     __tablename__ = 'owners'
     id = db.Column(db.Integer, primary_key=True)
@@ -15,7 +14,6 @@ class Owner(db.Model):
         return {'id': self.id, 'full_name': self.full_name,
                 'phone': self.phone, 'email': self.email}
 
-
 class Pet(db.Model):
     __tablename__ = 'pets'
     id = db.Column(db.Integer, primary_key=True)
@@ -24,13 +22,14 @@ class Pet(db.Model):
     species = db.Column(db.String(50), nullable=False)
     breed = db.Column(db.String(100))
     birth_date = db.Column(db.String(20))
+    photo = db.Column(db.String(255)) 
 
     def to_dict(self):
         return {'id': self.id, 'owner_id': self.owner_id, 'name': self.name,
                 'species': self.species, 'breed': self.breed,
                 'birth_date': self.birth_date,
+                'photo': self.photo,  # --- НОВОЕ ---
                 'owner_name': self.owner.full_name if self.owner else None}
-
 
 class Appointment(db.Model):
     __tablename__ = 'appointments'

@@ -1,10 +1,15 @@
+import os
+import uuid
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, jsonify
+from werkzeug.utils import secure_filename
 from models import db, Owner, Pet, Appointment
 
 app = Flask(__name__)
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///vet_clinic.db'
+app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:1111@localhost:5432/DIPLOMS'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static', 'uploads')
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  # 5 мегабайт
 db.init_app(app)
 
 def init_db():
@@ -118,12 +123,24 @@ def form_owner():
 
 @app.route('/form/pet', methods=['POST'])
 def form_pet():
+    photo_filename = None
+    file = request.files.get('photo')
+    
+    if file and file.filename:
+        filename = secure_filename(file.filename)
+        unique_filename = f"{uuid.uuid4().hex}_{filename}"
+        
+        # Сохраняем файл на диск (в папку static/uploads)
+        file.save(os.path.join(app.config['UPLOAD_FOLDER'], unique_filename))
+        photo_filename = unique_filename
+
     db.session.add(Pet(
         owner_id=int(request.form['owner_id']),
         name=request.form['name'],
         species=request.form['species'],
         breed=request.form.get('breed'),
-        birth_date=request.form.get('birth_date')
+        birth_date=request.form.get('birth_date'),
+        photo=photo_filename  # <-- передаем имя файла
     ))
     db.session.commit()
     return redirect(url_for('index'))
@@ -150,5 +167,6 @@ def form_appointment_action(appt_id, action):
     return redirect(url_for('index'))
 
 if __name__ == '__main__':
+    os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
     init_db()
     app.run(debug=True, port=5000)

@@ -1,12 +1,12 @@
 CREATE TABLE IF NOT EXISTS owners (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id INTEGER PRIMARY KEY,
     full_name TEXT NOT NULL,
     phone TEXT NOT NULL,
     email TEXT
 );
 
 CREATE TABLE IF NOT EXISTS pets (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id INTEGER PRIMARY KEY,
     owner_id INTEGER NOT NULL,
     name TEXT NOT NULL,
     species TEXT NOT NULL,
@@ -16,7 +16,7 @@ CREATE TABLE IF NOT EXISTS pets (
 );
 
 CREATE TABLE IF NOT EXISTS appointments (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    id INTEGER PRIMARY KEY,
     pet_id INTEGER NOT NULL,
     scheduled_at TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'scheduled',
@@ -25,3 +25,17 @@ CREATE TABLE IF NOT EXISTS appointments (
     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
 );
+
+CREATE SEQUENCE IF NOT EXISTS owners_id_seq;
+CREATE SEQUENCE IF NOT EXISTS pets_id_seq;
+CREATE SEQUENCE IF NOT EXISTS appointments_id_seq;
+
+ALTER TABLE owners ALTER COLUMN id SET DEFAULT nextval('owners_id_seq');
+ALTER TABLE pets ALTER COLUMN id SET DEFAULT nextval('pets_id_seq');
+ALTER TABLE appointments ALTER COLUMN id SET DEFAULT nextval('appointments_id_seq');
+
+SELECT * FROM owners
+
+SELECT * FROM pets
+
+SELECT * FROM appointments
