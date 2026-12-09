@@ -28,6 +28,10 @@
                 <input name="breed" value="{{ pet.breed or '' }}">
                 <label>Дата рождения</label>
                 <input name="birth_date" type="date" value="{{ pet.birth_date or '' }}">
+                
+                <label>Болезни, заболевания и особенности (медкарта)</label>
+                <textarea name="medical_info" placeholder="Хронические болезни, аллергии, перенесенные операции..." style="min-height: 80px; font-family: inherit;">{{ pet.medical_info or '' }}</textarea>
+                
                 <label>Заменить фото</label>
                 <input name="photo" type="file" accept="image/*">
                 <button type="submit" style="margin-top: 10px;">Сохранить изменения</button>

@@ -79,10 +79,11 @@ def edit_pet(pet_id):
     pet.species = request.form['species']
     pet.breed = request.form.get('breed')
     pet.birth_date = request.form.get('birth_date')
+    pet.medical_info = request.form.get('medical_info') 
     new_photo = save_photo(request.files.get('photo'))
     if new_photo:
         delete_old_photo(pet.photo)
-        pet.photo = new_photo
+        pet.photo = new_photo     
     db.session.commit()
     return redirect(url_for('pet_card', pet_id=pet.id))
 
@@ -147,7 +148,7 @@ def form_appointment_action(appt_id, action):
         a.status = 'cancelled'
     elif action == 'complete':
         a.status = 'done'
-    elif action == 'reopen':        # <-- НОВОЕ: Возврат в работу
+    elif action == 'reopen':        
         a.status = 'scheduled'
     db.session.commit()
     return redirect(url_for('index'))
