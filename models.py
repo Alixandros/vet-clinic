@@ -8,13 +8,13 @@ class Owner(db.Model):
     full_name = db.Column(db.String(200), nullable=False)
     phone = db.Column(db.String(30), nullable=False)
     email = db.Column(db.String(150))
-    photo = db.Column(db.String(255))  # <-- ДОБАВЛЕНО
+    photo = db.Column(db.String(255))
     pets = db.relationship('Pet', backref='owner', cascade='all, delete-orphan')
 
     def to_dict(self):
         return {'id': self.id, 'full_name': self.full_name,
                 'phone': self.phone, 'email': self.email,
-                'photo': self.photo}  # <-- ДОБАВЛЕНО
+                'photo': self.photo}
 
 class Pet(db.Model):
     __tablename__ = 'pets'
@@ -29,8 +29,7 @@ class Pet(db.Model):
     def to_dict(self):
         return {'id': self.id, 'owner_id': self.owner_id, 'name': self.name,
                 'species': self.species, 'breed': self.breed,
-                'birth_date': self.birth_date,
-                'photo': self.photo,
+                'birth_date': self.birth_date, 'photo': self.photo,
                 'owner_name': self.owner.full_name if self.owner else None}
 
 class Appointment(db.Model):
@@ -41,7 +40,8 @@ class Appointment(db.Model):
     status = db.Column(db.String(20), nullable=False, default='scheduled')
     reason = db.Column(db.Text)
     reschedule_reason = db.Column(db.Text)
-    created_at = db.Column(db.String(30))
+    created_at = db.Column(db.String(30))  
+    notes = db.Column(db.Text) 
     pet = db.relationship('Pet', backref='appointments')
 
     def to_dict(self):
@@ -54,4 +54,5 @@ class Appointment(db.Model):
             'status': self.status,
             'reason': self.reason,
             'reschedule_reason': self.reschedule_reason,
+            'notes': self.notes 
         }

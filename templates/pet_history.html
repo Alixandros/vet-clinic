@@ -11,7 +11,7 @@
                     <th>Дата и время</th>
                     <th>Статус</th>
                     <th>Причина</th>
-                    <th>Примечания</th>
+                    <th style="width: 40%;">Примечания / Лечение</th>
                 </tr>
             </thead>
             <tbody>
@@ -20,7 +20,12 @@
                     <td>{{ a.scheduled_at }}</td>
                     <td><span class="badge {{ a.status }}">{{ a.status }}</span></td>
                     <td>{{ a.reason or '—' }}</td>
-                    <td>{{ a.reschedule_reason or '—' }}</td>
+                    <td>
+                        <form method="post" action="/appointment/{{ a.id }}/note" style="display: flex; gap: 5px;">
+                            <input name="notes" value="{{ a.notes or '' }}" placeholder="Диагноз, назначения..." style="margin: 0; padding: 5px; font-size: 13px;">
+                            <button type="submit" class="small secondary" style="margin: 0; padding: 5px 10px;">Сохранить</button>
+                        </form>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>

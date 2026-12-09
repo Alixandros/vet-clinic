@@ -41,3 +41,5 @@ SELECT * FROM pets
 SELECT * FROM appointments
 
 ALTER TABLE pets ADD COLUMN photo TEXT;
+
+ALTER TABLE appointments ADD COLUMN notes TEXT;
