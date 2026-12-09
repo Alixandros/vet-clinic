@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
 
+<div class="card" style="grid-column: span 2; display: flex; justify-content: space-between; align-items: center; background: #f0f4f8;">
+    <h2 style="margin: 0; font-size: 16px;">Панель сотрудника</h2>
+    <a href="/" style="background: #6c7a89; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px; font-size: 14px;">Выйти на страницу входа</a>
+</div>
+
 <section>
   <div class="card">
     <h2>Новый владелец</h2>
@@ -77,9 +82,7 @@
           <td>{{ a.pet.owner.full_name if a.pet and a.pet.owner else '—' }}</td>
           <td>{{ a.scheduled_at }}</td>
           <td><span class="badge {{ a.status }}">{{ a.status }}</span></td>
-          <td>{{ a.reason or '—' }}
-            {% if a.reschedule_reason %}<br><em style="color:#888;font-size:12px">перенос: {{ a.reschedule_reason }}</em>{% endif %}
-          </td>
+          <td>{{ a.reason or '—' }}</td>
           <td>
             {% if a.status == 'scheduled' %}
               <form method="post" action="/form/appointment/{{ a.id }}/complete" style="display:inline">

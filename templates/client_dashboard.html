@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block content %}
+<div style="grid-column: span 2;">
+    <div class="card" style="display: flex; justify-content: space-between; align-items: center; background: #e8f5e9;">
+        <div>
+            <h2 style="margin: 0; color: #2e7d32;">Личный кабинет: {{ owner.full_name }}</h2>
+            <p style="margin: 5px 0 0 0; color: #555;">Телефон: {{ owner.phone }}</p>
+        </div>
+        <a href="/" style="background: #6c7a89; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px;">Выйти</a>
+    </div>
+
+    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+        <div>
+            <div class="card">
+                <h2>Мои питомцы</h2>
+                {% if owner.pets %}
+                    <ul style="list-style: none; padding: 0;">
+                    {% for p in owner.pets %}
+                        <li style="display: flex; gap: 15px; align-items: center; padding: 10px; border-bottom: 1px solid #eee;">
+                            {% if p.photo %}
+                                <img src="{{ url_for('static', filename='uploads/' + p.photo) }}" style="width: 50px; height: 50px; border-radius: 50%; object-fit: cover;">
+                            {% else %}
+                                <div style="width: 50px; height: 50px; border-radius: 50%; background: #eee;"></div>
+                            {% endif %}
+                            <div>
+                                <strong style="font-size: 16px;">{{ p.name }}</strong><br>
+                                <span style="color: #666; font-size: 13px;">{{ p.species }} / {{ p.breed or 'Порода не указана' }}</span>
+                            </div>
+                        </li>
+                    {% endfor %}
+                    </ul>
+                {% else %}
+                    <p style="color: #888;">У вас пока нет добавленных питомцев. Обратитесь к администратору клиники.</p>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <h2>Записаться на прием</h2>
+                <form method="post" action="/client/{{ owner.id }}/book">
+                    <label>Выберите питомца</label>
+                    <select name="pet_id" required>
+                        {% for p in owner.pets %}
+                            <option value="{{ p.id }}">{{ p.name }}</option>
+                        {% endfor %}
+                    </select>
+                    <label>Желаемая дата и время</label>
+                    <input name="scheduled_at" type="datetime-local" required>
+                    <label>Причина визита</label>
+                    <input name="reason" placeholder="Например: вакцинация, осмотр" required>
+                    <button type="submit" style="margin-top: 10px;">Записать</button>
+                </form>
+            </div>
+        </div>
+
+        <div>
+            <div class="card">
+                <h2>Активные записи</h2>
+                {% if active_appointments %}
+                    <table style="font-size: 13px;">
+                        <tr><th>Питомец</th><th>Дата</th><th>Статус</th></tr>
+                        {% for a in active_appointments %}
+                        <tr>
+                            <td>{{ a.pet.name }}</td>
+                            <td>{{ a.scheduled_at }}</td>
+                            <td><span class="badge scheduled">Ожидает</span></td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                {% else %}
+                    <p style="color: #888;">Нет активных записей.</p>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <h2>История визитов (все)</h2>
+                {% if history_appointments %}
+                    <table style="font-size: 13px;">
+                        <tr><th>Питомец</th><th>Дата</th><th>Статус</th><th>Примечание врача</th></tr>
+                        {% for a in history_appointments %}
+                        <tr>
+                            <td>{{ a.pet.name }}</td>
+                            <td>{{ a.scheduled_at }}</td>
+                            <td><span class="badge {{ a.status }}">{{ a.status }}</span></td>
+                            <td>{{ a.notes or '—' }}</td>
+                        </tr>
+                        {% endfor %}
+                    </table>
+                {% else %}
+                    <p style="color: #888;">История пуста.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

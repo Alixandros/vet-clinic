@@ -30,7 +30,7 @@ class Pet(db.Model):
         return {'id': self.id, 'owner_id': self.owner_id, 'name': self.name,
                 'species': self.species, 'breed': self.breed,
                 'birth_date': self.birth_date, 'photo': self.photo,
-                'medical_info': self.medical_info, # <-- Добавили
+                'medical_info': self.medical_info,
                 'owner_name': self.owner.full_name if self.owner else None}
 
 class Appointment(db.Model):
