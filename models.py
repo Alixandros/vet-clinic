@@ -9,6 +9,7 @@ class Owner(db.Model):
     phone = db.Column(db.String(30), nullable=False)
     email = db.Column(db.String(150))
     photo = db.Column(db.String(255))
+    password_hash = db.Column(db.String(255)) 
     pets = db.relationship('Pet', backref='owner', cascade='all, delete-orphan')
 
     def to_dict(self):
@@ -54,3 +55,10 @@ class Appointment(db.Model):
             'reason': self.reason, 'reschedule_reason': self.reschedule_reason,
             'notes': self.notes
         }
+    
+class Staff(db.Model):
+    __tablename__ = 'staff'
+    id = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(50), unique=True, nullable=False)
+    password_hash = db.Column(db.String(255), nullable=False)
+    full_name = db.Column(db.String(200), nullable=False)

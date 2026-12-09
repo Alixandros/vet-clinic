@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="grid-column: span 2; max-width: 400px; margin: 50px auto; text-align: center;">
+    <h2 style="margin-bottom: 20px;">Вход в систему</h2>
+    
+    {% if error %}
+        <div style="background: #f8d7da; color: #721c24; padding: 10px; border-radius: 5px; margin-bottom: 15px;">
+            {{ error }}
+        </div>
+    {% endif %}
+
+    <form method="post" action="/">
+        <label style="text-align: left;">Логин (для сотрудника) или Телефон (для клиента)</label>
+        <input name="login" placeholder="admin или +7 900..." required style="text-align: center; font-size: 16px;">
+        
+        <label style="text-align: left; margin-top: 10px;">Пароль</label>
+        <input name="password" type="password" placeholder="••••••" required style="text-align: center; font-size: 16px;">
+        
+        <button type="submit" style="margin-top: 20px; width: 100%; font-size: 16px;">Войти</button>
+    </form>
+
+    <div style="margin-top: 20px; font-size: 13px; color: #888;">
+        <p><strong>Для сотрудника:</strong> логин <code>admin</code>, пароль <code>admin123</code></p>
+        <p><strong>Для клиента:</strong> его телефон, пароль по умолчанию <code>12345</code></p>
+    </div>
+</div>
+{% endblock %}

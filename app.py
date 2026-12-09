@@ -1,16 +1,21 @@
 import os
 import uuid
+import hashlib
 from datetime import datetime
-from flask import Flask, render_template, request, redirect, url_for, jsonify
+from flask import Flask, render_template, request, redirect, url_for, jsonify, session
 from werkzeug.utils import secure_filename
-from models import db, Owner, Pet, Appointment
+from models import db, Owner, Pet, Appointment, Staff
 
 app = Flask(__name__)
+app.secret_key = 'super_secret_vet_key_12345' 
 app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:1111@localhost:5432/DIPLOMS'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static', 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024
 db.init_app(app)
+
+def hash_password(password):
+    return hashlib.sha256(password.encode()).hexdigest()
 
 def delete_old_photo(filename):
     if filename:
@@ -29,22 +34,39 @@ def save_photo(file):
 def init_db():
     with app.app_context():
         db.create_all()
-        if not Owner.query.first():
-            o = Owner(full_name='Иванов И.И.', phone='+7 900 111-22-33', email='ivanov@example.com')
-            db.session.add(o)
-            db.session.flush()
-            p = Pet(owner_id=o.id, name='Барсик', species='cat', breed='Британская', birth_date='2021-05-10')
-            db.session.add(p)
-            db.session.flush()
-            db.session.add(Appointment(pet_id=p.id, scheduled_at=datetime.now().strftime('%Y-%m-%dT%H:%M'), status='scheduled', reason='Плановый осмотр'))
+        if not Staff.query.first():
+            db.session.add(Staff(username='admin', password_hash=hash_password('admin123'), full_name='Главный врач'))
             db.session.commit()
 
-@app.route('/')
-def home():
-    return redirect(url_for('client_login'))
+@app.route('/', methods=['GET', 'POST'])
+def login():
+    if request.method == 'POST':
+        login_input = request.form.get('login').strip()
+        password_input = request.form.get('password')
+        hashed_input = hash_password(password_input)
+        staff = Staff.query.filter_by(username=login_input).first()
+        if staff and staff.password_hash == hashed_input:
+            session['user_type'] = 'staff'
+            session['user_name'] = staff.full_name
+            return redirect(url_for('admin_index'))
+        owner = Owner.query.filter(Owner.phone.ilike(f"%{login_input}%")).first()
+        if owner and owner.password_hash == hashed_input:
+            session['user_type'] = 'client'
+            session['owner_id'] = owner.id
+            session['user_name'] = owner.full_name
+            return redirect(url_for('client_dashboard', owner_id=owner.id))
+        return render_template('login.html', error="Неверный логин/телефон или пароль")
+    return render_template('login.html')
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect(url_for('login'))
 
 @app.route('/admin')
 def admin_index():
+    if session.get('user_type') != 'staff':
+        return redirect(url_for('login'))     
     active_appointments = Appointment.query.filter(Appointment.status != 'cancelled').order_by(Appointment.scheduled_at).all()
     return render_template(
         'admin_index.html',
@@ -53,24 +75,14 @@ def admin_index():
         appointments=active_appointments, 
     )
 
-@app.route('/client/login', methods=['GET', 'POST'])
-def client_login():
-    if request.method == 'POST':
-        phone = request.form.get('phone')
-        owner = Owner.query.filter(Owner.phone.ilike(f"%{phone.strip()}%")).first()
-        if owner:
-            return redirect(url_for('client_dashboard', owner_id=owner.id))
-        else:
-            return render_template('client_login.html', error="Владелец с таким номером не найден.")
-    return render_template('client_login.html')
-
 @app.route('/client/<int:owner_id>')
 def client_dashboard(owner_id):
+    if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
+        return redirect(url_for('login'))
     owner = Owner.query.get_or_404(owner_id)
     active_appointments = Appointment.query.join(Pet).filter(
-        Pet.owner_id == owner_id, 
-        Appointment.status == 'scheduled'
-    ).order_by(Appointment.scheduled_at).all()
+        Pet.owner_id == owner_id, Appointment.status == 'scheduled'
+    ).order_by(Appointment.scheduled_at).all()  
     history_appointments = Appointment.query.join(Pet).filter(
         Pet.owner_id == owner_id
     ).order_by(Appointment.scheduled_at.desc()).all()
@@ -80,13 +92,15 @@ def client_dashboard(owner_id):
 
 @app.route('/client/<int:owner_id>/book', methods=['POST'])
 def client_book(owner_id):
+    if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
+        return redirect(url_for('login'))      
     pet_id = int(request.form['pet_id'])
     scheduled_at = request.form['scheduled_at']
-    reason = request.form.get('reason') 
+    reason = request.form.get('reason')   
     pet = Pet.query.filter_by(id=pet_id, owner_id=owner_id).first()
     if pet:
         db.session.add(Appointment(pet_id=pet_id, scheduled_at=scheduled_at, reason=reason, status='scheduled'))
-        db.session.commit()      
+        db.session.commit()       
     return redirect(url_for('client_dashboard', owner_id=owner_id))
 
 @app.route('/pet/<int:pet_id>')
@@ -142,7 +156,12 @@ def edit_owner(owner_id):
 
 @app.route('/form/owner', methods=['POST'])
 def form_owner():
-    db.session.add(Owner(full_name=request.form['full_name'], phone=request.form['phone'], email=request.form.get('email')))
+    db.session.add(Owner(
+        full_name=request.form['full_name'], 
+        phone=request.form['phone'], 
+        email=request.form.get('email'),
+        password_hash=hash_password('12345') 
+    ))
     db.session.commit(); return redirect(url_for('admin_index'))
 
 @app.route('/form/pet', methods=['POST'])
@@ -159,12 +178,9 @@ def form_appointment():
 @app.route('/form/appointment/<int:appt_id>/<action>', methods=['POST'])
 def form_appointment_action(appt_id, action):
     a = Appointment.query.get_or_404(appt_id)
-    if action == 'cancel':
-        a.status = 'cancelled'
-    elif action == 'complete':
-        a.status = 'done'
-    elif action == 'reopen':
-        a.status = 'scheduled'
+    if action == 'cancel': a.status = 'cancelled'
+    elif action == 'complete': a.status = 'done'
+    elif action == 'reopen': a.status = 'scheduled'
     db.session.commit()
     return redirect(url_for('admin_index'))
 
