@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% block content %}
+
+<section>
+  <div class="card">
+    <h2>Новый владелец</h2>
+    <form method="post" action="/form/owner">
+      <label>ФИО</label>
+      <input name="full_name" required>
+      <label>Телефон</label>
+      <input name="phone" required>
+      <label>Email</label>
+      <input name="email" type="email">
+      <button type="submit">Добавить</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Новый питомец</h2>
+    <form method="post" action="/form/pet">
+      <label>Владелец</label>
+      <select name="owner_id" required>
+        {% for o in owners %}
+          <option value="{{ o.id }}">{{ o.full_name }} · {{ o.phone }}</option>
+        {% endfor %}
+      </select>
+      <label>Кличка</label>
+      <input name="name" required>
+      <label>Вид</label>
+      <select name="species">
+        <option value="cat">Кошка</option>
+        <option value="dog">Собака</option>
+        <option value="bird">Птица</option>
+        <option value="rodent">Грызун</option>
+      </select>
+      <label>Порода</label>
+      <input name="breed">
+      <label>Дата рождения</label>
+      <input name="birth_date" type="date">
+      <button type="submit">Добавить</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <h2>Запись на приём</h2>
+    <form method="post" action="/form/appointment">
+      <label>Питомец</label>
+      <select name="pet_id" required>
+        {% for p in pets %}
+          <option value="{{ p.id }}">{{ p.name }} ({{ p.owner.full_name if p.owner else '—' }})</option>
+        {% endfor %}
+      </select>
+      <label>Дата и время</label>
+      <input name="scheduled_at" type="datetime-local" required>
+      <label>Причина</label>
+      <input name="reason">
+      <button type="submit">Записать</button>
+    </form>
+  </div>
+</section>
+
+<section>
+  <div class="card">
+    <h2>Записи</h2>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Питомец</th><th>Владелец</th><th>Когда</th>
+            <th>Статус</th><th>Причина</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for a in appointments %}
+        <tr>
+          <td>{{ a.id }}</td>
+          <td>{{ a.pet.name if a.pet else '—' }}</td>
+          <td>{{ a.pet.owner.full_name if a.pet and a.pet.owner else '—' }}</td>
+          <td>{{ a.scheduled_at }}</td>
+          <td><span class="badge {{ a.status }}">{{ a.status }}</span></td>
+          <td>{{ a.reason or '—' }}
+            {% if a.reschedule_reason %}<br><em style="color:#888;font-size:12px">
+              перенос: {{ a.reschedule_reason }}</em>{% endif %}
+          </td>
+          <td>
+            {% if a.status == 'scheduled' %}
+              <form method="post" action="/form/appointment/{{ a.id }}/complete" style="display:inline">
+                <button class="small secondary" type="submit">Закрыть</button>
+              </form>
+              <form method="post" action="/form/appointment/{{ a.id }}/cancel" style="display:inline">
+                <button class="small danger" type="submit">Отменить</button>
+              </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Питомцы</h2>
+    <table>
+      <thead><tr><th>#</th><th>Кличка</th><th>Вид</th><th>Владелец</th></tr></thead>
+      <tbody>
+        {% for p in pets %}
+        <tr>
+          <td>{{ p.id }}</td><td>{{ p.name }}</td>
+          <td>{{ p.species }}</td>
+          <td>{{ p.owner.full_name if p.owner else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Владельцы</h2>
+    <table>
+      <thead><tr><th>#</th><th>ФИО</th><th>Телефон</th><th>Email</th></tr></thead>
+      <tbody>
+        {% for o in owners %}
+        <tr><td>{{ o.id }}</td><td>{{ o.full_name }}</td>
+              <td>{{ o.phone }}</td><td>{{ o.email or '—' }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+{% endblock %}
