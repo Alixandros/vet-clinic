@@ -2,46 +2,111 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <title>{% block title %}Ветеринарная клиника{% endblock %}</title>
+  <title>{% block title %}ВетАльянс - Ветеринарная клиника{% endblock %}</title>
   <style>
     * { box-sizing: border-box; }
-    body { font-family: -apple-system, Segoe UI, Roboto, sans-serif;
-           background: #f4f6f8; margin: 0; color: #223; }
-    header { background: #2a7a5c; color: white; padding: 16px 24px;
-             display: flex; align-items: center; gap: 12px; }
-    header h1 { margin: 0; font-size: 20px; }
-    main { max-width: 1100px; margin: 24px auto; padding: 0 16px;
-           display: grid; grid-template-columns: 340px 1fr; gap: 24px; }
+    
+    body { 
+        font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+        margin: 0; 
+        color: #223;
+        
+        background-image: url('https://images.unsplash.com/photo-1628009368231-7bb7cfcb0def?q=80&w=2070&auto=format&fit=crop'); 
+        background-size: cover;
+        background-position: center;
+        background-attachment: fixed;
+        background-color: #f4f6f8;
+    }
+
+    .page-wrapper {
+        min-height: 100vh;
+        background-color: rgba(244, 246, 248, 0.85); 
+        padding-bottom: 50px;
+    }
+
+    header { 
+        background: rgba(42, 122, 92, 0.95); 
+        color: white; 
+        padding: 16px 24px;
+        display: flex; 
+        align-items: center; 
+        gap: 12px; 
+        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    header h1 { margin: 0; font-size: 22px; letter-spacing: 1px; }
+    header .logo { font-size: 28px; }
+
+    main { 
+        max-width: 1100px; 
+        margin: 24px auto; 
+        padding: 0 16px;
+        display: grid; 
+        grid-template-columns: 340px 1fr; 
+        gap: 24px; 
+    }
     @media (max-width: 850px) { main { grid-template-columns: 1fr; } }
-    .card { background: white; border-radius: 10px; padding: 18px;
-            box-shadow: 0 1px 4px rgba(0,0,0,.06); margin-bottom: 18px; }
-    .card h2 { margin: 0 0 12px; font-size: 15px; text-transform: uppercase;
-               letter-spacing: .5px; color: #666; }
+
+    .card { 
+        background: rgba(255, 255, 255, 0.95); 
+        border-radius: 10px; 
+        padding: 18px;
+        box-shadow: 0 4px 15px rgba(0,0,0,.08); 
+        margin-bottom: 18px; 
+        backdrop-filter: blur(5px); /* Легкое размытие заднего фона под карточкой */
+    }
+    .card h2 { 
+        margin: 0 0 12px; font-size: 15px; text-transform: uppercase;
+        letter-spacing: .5px; color: #666; 
+    }
     label { display: block; font-size: 13px; margin-bottom: 4px; color: #555; }
-    input, select, button { font: inherit; width: 100%; padding: 8px 10px;
-      border: 1px solid #d0d7de; border-radius: 6px; background: white;
-      margin-bottom: 10px; }
-    button { background: #2a7a5c; color: white; border: none; cursor: pointer;
-             font-weight: 600; }
+    input, select, textarea, button { 
+        font: inherit; width: 100%; padding: 8px 10px; 
+        border: 1px solid #d0d7de; border-radius: 6px; 
+        background: white; margin-bottom: 10px; 
+    }
+    textarea { min-height: 60px; resize: vertical; }
+    button { 
+        background: #2a7a5c; color: white; border: none; 
+        cursor: pointer; font-weight: 600; 
+    }
     button:hover { background: #24674e; }
     button.danger { background: #c0392b; }
+    button.danger:hover { background: #a83226; }
     button.secondary { background: #6c7a89; }
-    button.small { width: auto; padding: 4px 10px; font-size: 12px; margin-right: 4px; }
+    button.secondary:hover { background: #59656f; }
+    button.small { width: auto; padding: 4px 10px; font-size: 12px; margin: 0 4px 0 0; }
+
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eee;
-             vertical-align: top; }
-    th { background: #fafafa; font-weight: 600; color: #555; font-size: 12px;
-         text-transform: uppercase; letter-spacing: .4px; }
-    .badge { display: inline-block; padding: 2px 8px; border-radius: 10px;
-             font-size: 11px; font-weight: 600; text-transform: uppercase; }
+    th, td { 
+        text-align: left; padding: 10px 8px; 
+        border-bottom: 1px solid #eee; vertical-align: top; 
+    }
+    th { 
+        background: #fafafa; font-weight: 600; color: #555; 
+        font-size: 12px; text-transform: uppercase; letter-spacing: .4px; 
+    }
+    tr:hover td { background: #fafcfb; }
+
+    .badge { 
+        display: inline-block; padding: 2px 8px; border-radius: 10px; 
+        font-size: 11px; font-weight: 600; text-transform: uppercase; 
+    }
     .badge.scheduled { background: #fff3cd; color: #856404; }
     .badge.done      { background: #d4edda; color: #155724; }
     .badge.cancelled { background: #f8d7da; color: #721c24; }
   </style>
 </head>
 <body>
-  <header><span style="font-size:26px">🐾</span>
-    <h1>Ветеринарная клиника</h1></header>
-  <main>{% block content %}{% endblock %}</main>
+  <!-- Обертка для фона -->
+  <div class="page-wrapper">
+      <header>
+        <span class="logo">🐾</span>
+        <h1>ВетАльянс</h1>
+      </header>
+      
+      <main>
+        {% block content %}{% endblock %}
+      </main>
+  </div>
 </body>
 </html>
