@@ -1,9 +1,21 @@
 {% extends "base.html" %}
 {% block content %}
 
+{% if new_owner_pass %}
+<div class="card" style="grid-column: span 2; background: #d4edda; border: 1px solid #c3e6cb;">
+    <strong>Внимание!</strong> {{ new_owner_pass }} <br><em>(Скопируйте и передайте клиенту. Больше этот пароль не появится)</em>
+</div>
+{% endif %}
+
+{% if new_staff_pass %}
+<div class="card" style="grid-column: span 2; background: #d4edda; border: 1px solid #c3e6cb;">
+    <strong>Внимание!</strong> {{ new_staff_pass }} <br><em>(Скопируйте и передайте врачу)</em>
+</div>
+{% endif %}
+
 <div class="card" style="grid-column: span 2; display: flex; justify-content: space-between; align-items: center; background: #f0f4f8;">
-    <h2 style="margin: 0; font-size: 16px;">Панель сотрудника</h2>
-    <a href="/" style="background: #6c7a89; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px; font-size: 14px;">Выйти на страницу входа</a>
+    <h2 style="margin: 0; font-size: 16px;">Панель сотрудника (Роль: {{ session.role }})</h2>
+    <a href="/logout" style="background: #c0392b; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px; font-size: 14px;">Выйти</a>
 </div>
 
 <section>
@@ -16,9 +28,46 @@
       <input name="phone" required>
       <label>Email</label>
       <input name="email" type="email">
-      <button type="submit">Добавить</button>
+      <button type="submit">Добавить (пароль сгенерируется)</button>
     </form>
   </div>
+
+  {% if session.role == 'admin' %}
+  <div class="card" style="border: 2px solid #2a7a5c;">
+    <h2 style="color: #2a7a5c;">Управление врачами</h2>
+    <form method="post" action="/form/staff" style="margin-bottom: 20px;">
+      <label>Логин</label>
+      <input name="username" required placeholder="например, dr_ivanov">
+      <label>ФИО врача</label>
+      <input name="full_name" required>
+      <label>Роль</label>
+      <select name="role">
+        <option value="vet">Ветеринар (может записывать и смотреть)</option>
+        <option value="admin">Администратор (полный доступ)</option>
+      </select>
+      <button type="submit" style="background: #6c7a89;">Добавить врача</button>
+    </form>
+    
+    <h3>Список сотрудников:</h3>
+    <table style="font-size: 13px;">
+      <tr><th>ФИО</th><th>Логин</th><th>Роль</th><th></th></tr>
+      {% for s in staff_list %}
+      <tr>
+        <td>{{ s.full_name }}</td>
+        <td>{{ s.username }}</td>
+        <td>{{ s.role }}</td>
+        <td>
+          {% if s.username != 'admin' %}
+          <form method="post" action="/staff/{{ s.id }}/delete" style="display:inline;">
+            <button class="small danger" type="submit" onclick="return confirm('Удалить врача?')">Удалить</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% endif %}
 
   <div class="card">
     <h2>Новый питомец</h2>
@@ -44,7 +93,7 @@
       <input name="birth_date" type="date">
       <label>Фотография питомца</label>
       <input name="photo" type="file" accept="image/*">
-      <button type="submit">Добавить</button>
+      <button type="submit">Добавить питомца</button>
     </form>
   </div>
 

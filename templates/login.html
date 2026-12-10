@@ -11,19 +11,14 @@
         {% endif %}
 
         <form method="post" action="/">
-            <label style="text-align: left;">Логин (для сотрудника) или Телефон (для клиента)</label>
-            <input name="login" placeholder="admin или +7 900..." required style="text-align: center; font-size: 16px;">
+            <label style="text-align: left;">Логин (Сотрудник) или Телефон (Клиент)</label>
+            <input name="login" required style="text-align: center; font-size: 16px;">
             
             <label style="text-align: left; margin-top: 10px;">Пароль</label>
-            <input name="password" type="password" placeholder="••••••" required style="text-align: center; font-size: 16px;">
+            <input name="password" type="password" required style="text-align: center; font-size: 16px;">
             
             <button type="submit" style="margin-top: 20px; width: 100%; font-size: 16px; padding: 12px;">Войти</button>
         </form>
-
-        <div style="margin-top: 25px; font-size: 12px; color: #888; background: #f9f9f9; padding: 10px; border-radius: 5px;">
-            <p style="margin: 0 0 5px 0;"><strong>Сотрудник:</strong> <code>admin</code> / <code>admin123</code></p>
-            <p style="margin: 0;"><strong>Клиент:</strong> телефон / <code>12345</code></p>
-        </div>
     </div>
 </div>
 {% endblock %}

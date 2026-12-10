@@ -29,7 +29,6 @@ CREATE TABLE IF NOT EXISTS appointments (
 CREATE SEQUENCE IF NOT EXISTS owners_id_seq;
 CREATE SEQUENCE IF NOT EXISTS pets_id_seq;
 CREATE SEQUENCE IF NOT EXISTS appointments_id_seq;
-
 ALTER TABLE owners ALTER COLUMN id SET DEFAULT nextval('owners_id_seq');
 ALTER TABLE pets ALTER COLUMN id SET DEFAULT nextval('pets_id_seq');
 ALTER TABLE appointments ALTER COLUMN id SET DEFAULT nextval('appointments_id_seq');
@@ -37,6 +36,7 @@ ALTER TABLE appointments ALTER COLUMN id SET DEFAULT nextval('appointments_id_se
 SELECT * FROM owners
 SELECT * FROM pets
 SELECT * FROM appointments
+SELECT * FROM staff
 
 ALTER TABLE pets ADD COLUMN photo TEXT;
 ALTER TABLE owners ADD COLUMN photo TEXT;
@@ -44,9 +44,13 @@ ALTER TABLE appointments ADD COLUMN notes TEXT;
 ALTER TABLE pets ADD COLUMN medical_info TEXT;
 ALTER TABLE owners ADD COLUMN password_hash TEXT;
 
-CREATE TABLE IF NOT EXISTS staff (
-    id SERIAL PRIMARY KEY,
-    username VARCHAR(50) UNIQUE NOT NULL,
-    password_hash TEXT NOT NULL,
-    full_name VARCHAR(200) NOT NULL
-);
+INSERT INTO staff (username, password_hash, full_name) 
+VALUES ('admin', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 'Главный врач')
+ON CONFLICT (username) DO NOTHING;
+
+UPDATE owners 
+SET password_hash = '5994471abb01112afcc18159f6cc74b4f511b99806da59b3caf5a9c173cacfc5' 
+WHERE password_hash IS NULL;
+
+ALTER TABLE staff ADD COLUMN role VARCHAR(20) DEFAULT 'vet';
+UPDATE staff SET role = 'admin' WHERE username = 'admin';
