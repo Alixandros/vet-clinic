@@ -8,13 +8,8 @@ from werkzeug.utils import secure_filename
 from models import db, Owner, Pet, Appointment, Staff
 
 app = Flask(__name__)
-
 app.secret_key = 'super_secret_vet_key_12345' 
-<<<<<<< HEAD
 app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:1111@localhost:5432/DIPLOMS' # app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:admin@localhost:5432/DIPLOMS' у Никитина
-=======
-app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:admin@localhost:5432/DIPLOMS' # app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:1111@localhost:5432/DIPLOMS'
->>>>>>> 936089928856b05bcbad8f99763086f6c4a4e141
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static', 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  
