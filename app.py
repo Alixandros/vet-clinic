@@ -9,8 +9,7 @@ from models import db, Owner, Pet, Appointment, Staff
 
 app = Flask(__name__)
 app.secret_key = 'super_secret_vet_key_12345' 
-app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:1111@localhost:5432/DIPLOMS' # app.config['SQLALCHEMY_DATABASE_URI'] = 'postgresql://postgres:admin@localhost:5432/DIPLOMS' у Никитина
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///vet_clinic.db'
 app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static', 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  
 db.init_app(app)

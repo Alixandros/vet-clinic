@@ -1,7 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
 <div class="card" style="grid-column: span 2;">
-    <a href="/pet/{{ pet.id }}" style="text-decoration: none; color: #2a7a5c; margin-bottom: 10px; display: inline-block;">&larr; Назад в карточку</a>
+    {% if session.user_type == 'staff' %}
+    <a href="/admin" style="text-decoration: none; color: #2a7a5c; margin-bottom: 10px; display: inline-block;">&larr; Назад в панель</a>
+{% else %}
+    <a href="/client/{{ session.owner_id }}" style="text-decoration: none; color: #2a7a5c; margin-bottom: 10px; display: inline-block;">&larr; В личный кабинет</a>
+{% endif %}
     <h2>История визитов: {{ pet.name }}</h2>
     
     {% if appointments %}
