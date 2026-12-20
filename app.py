@@ -5,13 +5,13 @@ import secrets
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, session
 from werkzeug.utils import secure_filename
-from models import db, Owner, Pet, Appointment, Staff
+from models import db, Owner, Pet, Appointment, Staff, Vaccination
 
 app = Flask(__name__)
-app.secret_key = 'super_secret_vet_key_12345' 
+app.secret_key = 'super_secret_vet_key_12345'
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///vet_clinic.db'
 app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static', 'uploads')
-app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024  
+app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024
 db.init_app(app)
 
 def hash_password(password):
@@ -39,9 +39,9 @@ def init_db():
         db.create_all()
         if not Staff.query.first():
             db.session.add(Staff(
-                username='admin', 
-                password_hash=hash_password('admin123'), 
-                full_name='Главный врач', 
+                username='admin',
+                password_hash=hash_password('admin123'),
+                full_name='Главный врач',
                 role='admin'
             ))
             db.session.commit()
@@ -76,11 +76,11 @@ def logout():
 @app.route('/admin')
 def admin_index():
     if session.get('user_type') != 'staff':
-        return redirect(url_for('login'))       
+        return redirect(url_for('login'))
     staff_list = Staff.query.all() if session.get('role') == 'admin' else []
-    active_appointments = Appointment.query.filter(Appointment.status != 'cancelled').order_by(Appointment.scheduled_at).all()  
+    active_appointments = Appointment.query.filter(Appointment.status != 'cancelled').order_by(Appointment.scheduled_at).all()
     new_owner_pass = session.pop('new_owner_pass', None)
-    new_staff_pass = session.pop('new_staff_pass', None) 
+    new_staff_pass = session.pop('new_staff_pass', None)
     return render_template(
         'admin_index.html',
         owners=Owner.query.order_by(Owner.id.desc()).all(),
@@ -94,17 +94,17 @@ def admin_index():
 @app.route('/form/staff', methods=['POST'])
 def form_staff():
     if session.get('role') != 'admin':
-        return redirect(url_for('admin_index'))  
+        return redirect(url_for('admin_index'))
     username = request.form['username']
     full_name = request.form['full_name']
     role = request.form['role']
-    password = generate_password()   
+    password = generate_password()
     if Staff.query.filter_by(username=username).first():
         session['new_staff_pass'] = f"Ошибка: Логин '{username}' уже занят!"
     else:
         db.session.add(Staff(username=username, password_hash=hash_password(password), full_name=full_name, role=role))
         db.session.commit()
-        session['new_staff_pass'] = f"Сотрудник {full_name} добавлен! Логин: {username}, Пароль: {password}"      
+        session['new_staff_pass'] = f"Сотрудник {full_name} добавлен! Логин: {username}, Пароль: {password}"
     return redirect(url_for('admin_index'))
 
 @app.route('/staff/<int:staff_id>/delete', methods=['POST'])
@@ -124,25 +124,25 @@ def client_dashboard(owner_id):
     owner = Owner.query.get_or_404(owner_id)
     active_appointments = Appointment.query.join(Pet).filter(
         Pet.owner_id == owner_id, Appointment.status == 'scheduled'
-    ).order_by(Appointment.scheduled_at).all()  
+    ).order_by(Appointment.scheduled_at).all()
     history_appointments = Appointment.query.join(Pet).filter(
         Pet.owner_id == owner_id
     ).order_by(Appointment.scheduled_at.desc()).all()
-    return render_template('client_dashboard.html', owner=owner, 
+    return render_template('client_dashboard.html', owner=owner,
                            active_appointments=active_appointments,
                            history_appointments=history_appointments)
 
 @app.route('/client/<int:owner_id>/book', methods=['POST'])
 def client_book(owner_id):
     if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
-        return redirect(url_for('login'))       
+        return redirect(url_for('login'))
     pet_id = int(request.form['pet_id'])
     scheduled_at = request.form['scheduled_at']
-    reason = request.form.get('reason')   
+    reason = request.form.get('reason')
     pet = Pet.query.filter_by(id=pet_id, owner_id=owner_id).first()
     if pet:
         db.session.add(Appointment(pet_id=pet_id, scheduled_at=scheduled_at, reason=reason, status='scheduled'))
-        db.session.commit()       
+        db.session.commit()
     return redirect(url_for('client_dashboard', owner_id=owner_id))
 
 @app.route('/pet/<int:pet_id>')
@@ -179,7 +179,7 @@ def edit_pet(pet_id):
     new_photo = save_photo(request.files.get('photo'))
     if new_photo:
         delete_old_photo(pet.photo)
-        pet.photo = new_photo      
+        pet.photo = new_photo
     db.session.commit()
     return redirect(url_for('pet_card', pet_id=pet.id))
 
@@ -188,11 +188,11 @@ def edit_owner(owner_id):
     owner = Owner.query.get_or_404(owner_id)
     owner.full_name = request.form['full_name']
     owner.phone = request.form['phone']
-    owner.email = request.form.get('email')  
+    owner.email = request.form.get('email')
     new_photo = save_photo(request.files.get('photo'))
     if new_photo:
         delete_old_photo(owner.photo)
-        owner.photo = new_photo        
+        owner.photo = new_photo
     db.session.commit()
     return redirect(url_for('owner_card', owner_id=owner.id))
 
@@ -200,8 +200,8 @@ def edit_owner(owner_id):
 def form_owner():
     password = generate_password()
     db.session.add(Owner(
-        full_name=request.form['full_name'], 
-        phone=request.form['phone'], 
+        full_name=request.form['full_name'],
+        phone=request.form['phone'],
         email=request.form.get('email'),
         password_hash=hash_password(password)
     ))
@@ -213,11 +213,11 @@ def form_owner():
 def form_pet():
     photo_filename = save_photo(request.files.get('photo'))
     db.session.add(Pet(
-        owner_id=int(request.form['owner_id']), 
-        name=request.form['name'], 
-        species=request.form['species'], 
-        breed=request.form.get('breed'), 
-        birth_date=request.form.get('birth_date'), 
+        owner_id=int(request.form['owner_id']),
+        name=request.form['name'],
+        species=request.form['species'],
+        breed=request.form.get('breed'),
+        birth_date=request.form.get('birth_date'),
         photo=photo_filename
     ))
     db.session.commit()
@@ -226,9 +226,9 @@ def form_pet():
 @app.route('/form/appointment', methods=['POST'])
 def form_appointment():
     db.session.add(Appointment(
-        pet_id=int(request.form['pet_id']), 
-        scheduled_at=request.form['scheduled_at'], 
-        reason=request.form.get('reason'), 
+        pet_id=int(request.form['pet_id']),
+        scheduled_at=request.form['scheduled_at'],
+        reason=request.form.get('reason'),
         status='scheduled'
     ))
     db.session.commit()
@@ -245,6 +245,38 @@ def form_appointment_action(appt_id, action):
         a.status = 'scheduled'
     db.session.commit()
     return redirect(url_for('admin_index'))
+
+@app.route('/pet/<int:pet_id>/vaccination', methods=['POST'])
+def add_vaccination(pet_id):
+    if session.get('user_type') != 'staff':
+        return redirect(url_for('login'))
+
+    pet = Pet.query.get_or_404(pet_id)
+    vaccine_name = request.form.get('vaccine_name', '').strip()
+    vaccinated_at = request.form.get('vaccinated_at', '').strip()
+    doctor = request.form.get('doctor', '').strip()
+    notes = request.form.get('notes', '').strip()
+    if vaccine_name and vaccinated_at:
+        db.session.add(Vaccination(
+            pet_id=pet.id,
+            vaccine_name=vaccine_name,
+            vaccinated_at=vaccinated_at,
+            doctor=doctor or session.get('user_name'),
+            notes=notes,
+            created_at=datetime.now().strftime('%Y-%m-%d %H:%M')
+        ))
+        db.session.commit()
+    return redirect(url_for('pet_card', pet_id=pet.id))
+
+@app.route('/vaccination/<int:vacc_id>/delete', methods=['POST'])
+def delete_vaccination(vacc_id):
+    if session.get('user_type') != 'staff':
+        return redirect(url_for('login'))
+    vacc = Vaccination.query.get_or_404(vacc_id)
+    pet_id = vacc.pet_id
+    db.session.delete(vacc)
+    db.session.commit()
+    return redirect(url_for('pet_card', pet_id=pet_id))
 
 if __name__ == '__main__':
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)

@@ -7,7 +7,7 @@
     <a href="/client/{{ session.owner_id }}" style="text-decoration: none; color: #2a7a5c; margin-bottom: 10px; display: inline-block;">&larr; В личный кабинет</a>
 {% endif %}
     <h2>История визитов: {{ pet.name }}</h2>
-    
+
     {% if appointments %}
         <table style="margin-top: 20px;">
             <thead>
@@ -37,5 +37,28 @@
     {% else %}
         <p style="margin-top: 20px; color: #666;">У этого питомца пока нет истории визитов.</p>
     {% endif %}
+
+    <div style="margin-top: 25px; border-top: 1px solid #eee; padding-top: 20px;">
+        <h3>Прививки</h3>
+        {% if pet.vaccinations %}
+        <table style="font-size: 13px;">
+            <thead>
+                <tr><th>От чего</th><th>Когда сделана</th><th>Врач</th><th>Примечание</th></tr>
+            </thead>
+            <tbody>
+                {% for v in pet.vaccinations|sort(attribute='vaccinated_at', reverse=true) %}
+                <tr>
+                    <td>{{ v.vaccine_name }}</td>
+                    <td>{{ v.vaccinated_at }}</td>
+                    <td>{{ v.doctor or '—' }}</td>
+                    <td>{{ v.notes or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p style="color: #888;">Прививок нет.</p>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}

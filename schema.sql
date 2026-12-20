@@ -54,3 +54,14 @@ WHERE password_hash IS NULL;
 
 ALTER TABLE staff ADD COLUMN role VARCHAR(20) DEFAULT 'vet';
 UPDATE staff SET role = 'admin' WHERE username = 'admin';
+
+CREATE TABLE IF NOT EXISTS vaccinations (
+    id INTEGER PRIMARY KEY,
+    pet_id INTEGER NOT NULL,
+    vaccine_name TEXT NOT NULL,
+    vaccinated_at TEXT NOT NULL,
+    doctor TEXT,
+    notes TEXT,
+    created_at TEXT,
+    FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
+);

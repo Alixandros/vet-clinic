@@ -50,4 +50,15 @@ class Staff(db.Model):
     username = db.Column(db.String(50), unique=True, nullable=False)
     password_hash = db.Column(db.String(255), nullable=False)
     full_name = db.Column(db.String(200), nullable=False)
-    role = db.Column(db.String(20), default='vet') 
+    role = db.Column(db.String(20), default='vet')
+
+class Vaccination(db.Model):
+    __tablename__ = 'vaccinations'
+    id = db.Column(db.Integer, primary_key=True)
+    pet_id = db.Column(db.Integer, db.ForeignKey('pets.id'), nullable=False)
+    vaccine_name = db.Column(db.String(200), nullable=False)
+    vaccinated_at = db.Column(db.String(30), nullable=False)
+    doctor = db.Column(db.String(200))
+    notes = db.Column(db.Text)
+    created_at = db.Column(db.String(30))
+    pet = db.relationship('Pet', backref=db.backref('vaccinations', cascade='all, delete-orphan'))
