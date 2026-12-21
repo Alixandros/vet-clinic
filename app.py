@@ -6,13 +6,13 @@ from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, session
 from werkzeug.utils import secure_filename
 from models import db, Owner, Pet, Appointment, Staff, Vaccination
+from db_config import init_db_config, test_connection
 
 app = Flask(__name__)
 app.secret_key = 'super_secret_vet_key_12345'
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///vet_clinic.db'
+init_db_config(app, db)
 app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static', 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024
-db.init_app(app)
 
 def hash_password(password):
     return hashlib.sha256(password.encode()).hexdigest()
