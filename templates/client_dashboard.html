@@ -91,5 +91,70 @@
             </div>
         </div>
     </div>
+
+    <div class="card" style="margin-top: 20px;">
+        <h2>Каталог лекарств</h2>
+        {% if medicines %}
+        <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 15px;">
+            {% for m in medicines %}
+            <div style="border: 1px solid #eee; border-radius: 8px; padding: 12px; background: #fff; display: flex; flex-direction: column;">
+                {% if m.photo %}
+                    <img src="{{ url_for('static', filename='uploads/' + m.photo) }}" style="width: 100%; height: 140px; object-fit: cover; border-radius: 6px; margin-bottom: 10px;">
+                {% else %}
+                    <div style="width: 100%; height: 140px; background: #f0f0f0; display: flex; align-items: center; justify-content: center; border-radius: 6px; margin-bottom: 10px; color: #999;">Нет фото</div>
+                {% endif %}
+                <h3 style="margin: 0 0 5px 0; font-size: 15px; color: #2a7a5c;">{{ m.name }}</h3>
+                <p style="margin: 0 0 5px 0; font-size: 12px; color: #666;"><strong>Для кого / от чего:</strong> {{ m.purpose or '—' }}</p>
+                <p style="margin: 0 0 8px 0; font-size: 12px; color: #444; flex-grow: 1;">{{ m.description or '' }}</p>
+                <p style="margin: 0 0 8px 0; font-size: 15px; font-weight: bold; color: #2a7a5c;">{{ '%.2f'|format(m.price) }} ₽</p>
+                <form method="post" action="/client/{{ owner.id }}/cart/add/{{ m.id }}">
+                    <button type="submit" style="width: 100%;">Добавить в корзину</button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+            <p style="color: #888;">Каталог лекарств пока пуст.</p>
+        {% endif %}
+    </div>
+
+    <div class="card" id="cart" style="margin-top: 20px;">
+        <h2>Моя корзина</h2>
+        {% if cart %}
+        <table style="font-size: 13px;">
+            <thead>
+                <tr><th>Лекарство</th><th>Цена</th><th>Кол-во</th><th>Сумма</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for item in cart %}
+                <tr>
+                    <td>{{ item.medicine.name }}</td>
+                    <td>{{ '%.2f'|format(item.medicine.price) }} ₽</td>
+                    <td>
+                        <form method="post" action="/client/{{ owner.id }}/cart/item/{{ item.id }}/update" style="display: flex; gap: 5px; align-items: center;">
+                            <input name="quantity" type="number" min="1" value="{{ item.quantity }}" style="width: 70px; margin: 0; padding: 4px;">
+                            <button type="submit" class="small secondary" style="margin: 0;">Обновить</button>
+                        </form>
+                    </td>
+                    <td><strong>{{ '%.2f'|format(item.total()) }} ₽</strong></td>
+                    <td>
+                        <form method="post" action="/client/{{ owner.id }}/cart/item/{{ item.id }}/delete" style="display:inline;">
+                            <button class="small danger" type="submit" style="margin: 0;">Удалить</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 15px;">
+            <strong style="font-size: 16px;">Итого: {{ '%.2f'|format(cart_total) }} ₽</strong>
+            <form method="post" action="/client/{{ owner.id }}/cart/clear" style="display:inline;">
+                <button class="small danger" type="submit" onclick="return confirm('Очистить корзину?')">Очистить корзину</button>
+            </form>
+        </div>
+        {% else %}
+        <p style="color: #888;">Корзина пуста. Добавьте лекарства из каталога выше.</p>
+        {% endif %}
+    </div>
 </div>
 {% endblock %}

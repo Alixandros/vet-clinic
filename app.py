@@ -5,12 +5,13 @@ import secrets
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, session
 from werkzeug.utils import secure_filename
-from models import db, Owner, Pet, Appointment, Staff, Vaccination
+from models import db, Owner, Pet, Appointment, Staff, Vaccination, Medicine, CartItem
 from db_config import init_db_config, test_connection
 
 app = Flask(__name__)
 app.secret_key = 'super_secret_vet_key_12345'
 init_db_config(app, db)
+
 app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static', 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024
 
@@ -76,42 +77,24 @@ def logout():
 @app.route('/vet-references')
 def vet_references():
     references = [
-        {
-            'title': 'Бешенство',
-            'animal': 'Собаки, кошки, лисы',
-            'symptoms': 'Агрессия или сильная пугливость, слюнотечение, паралич.',
-            'action': 'Немедленно изолировать животное и обратиться к врачу. Вакцинация обязательна.'
-        },
-        {
-            'title': 'Парвовирусный энтерит',
-            'animal': 'Собаки (особенно щенки)',
-            'symptoms': 'Рвота, кровавый понос, отказ от еды, вялость.',
-            'action': 'Срочная госпитализация. Обезвоживание опасно для жизни.'
-        },
-        {
-            'title': 'Панлейкопения (кошачья чумка)',
-            'animal': 'Кошки',
-            'symptoms': 'Высокая температура, рвота, отказ от воды, угнетение.',
-            'action': 'Немедленно к ветеринару. Болезнь очень заразна.'
-        },
-        {
-            'title': 'Лишай',
-            'animal': 'Кошки, собаки, грызуны',
-            'symptoms': 'Круглые залысины, шелушение кожи, ломкая шерсть.',
-            'action': 'Обратиться к врачу, изолировать животное, обработать помещение.'
-        },
-        {
-            'title': 'Отравление',
-            'animal': 'Любые питомцы',
-            'symptoms': 'Слюнотечение, судороги, рвота, потеря сознания.',
-            'action': 'Срочно в клинику. Не давать молоко/активированный уголь без совета врача.'
-        },
-        {
-            'title': 'Тепловой удар',
-            'animal': 'Собаки, грызуны',
-            'symptoms': 'Частое дыхание, вялость, высокая температура, синюшный язык.',
-            'action': 'Смочить прохладной водой, в тень, срочно к врачу.'
-        },
+        {'title': 'Бешенство', 'animal': 'Собаки, кошки, лисы',
+         'symptoms': 'Агрессия или сильная пугливость, слюнотечение, паралич.',
+         'action': 'Немедленно изолировать животное и обратиться к врачу. Вакцинация обязательна.'},
+        {'title': 'Парвовирусный энтерит', 'animal': 'Собаки (особенно щенки)',
+         'symptoms': 'Рвота, кровавый понос, отказ от еды, вялость.',
+         'action': 'Срочная госпитализация. Обезвоживание опасно для жизни.'},
+        {'title': 'Панлейкопения (кошачья чумка)', 'animal': 'Кошки',
+         'symptoms': 'Высокая температура, рвота, отказ от воды, угнетение.',
+         'action': 'Немедленно к ветеринару. Болезнь очень заразна.'},
+        {'title': 'Лишай', 'animal': 'Кошки, собаки, грызуны',
+         'symptoms': 'Круглые залысины, шелушение кожи, ломкая шерсть.',
+         'action': 'Обратиться к врачу, изолировать животное, обработать помещение.'},
+        {'title': 'Отравление', 'animal': 'Любые питомцы',
+         'symptoms': 'Слюнотечение, судороги, рвота, потеря сознания.',
+         'action': 'Срочно в клинику. Не давать молоко/активированный уголь без совета врача.'},
+        {'title': 'Тепловой удар', 'animal': 'Собаки, грызуны',
+         'symptoms': 'Частое дыхание, вялость, высокая температура, синюшный язык.',
+         'action': 'Смочить прохладной водой, в тень, срочно к врачу.'},
     ]
     return render_template('vet_references.html', references=references)
 
@@ -146,7 +129,8 @@ def admin_index():
         appointments=active_appointments,
         staff_list=staff_list,
         new_owner_pass=new_owner_pass,
-        new_staff_pass=new_staff_pass
+        new_staff_pass=new_staff_pass,
+        medicines=Medicine.query.order_by(Medicine.id.desc()).all()
     )
 
 @app.route('/form/staff', methods=['POST'])
@@ -186,9 +170,13 @@ def client_dashboard(owner_id):
     history_appointments = Appointment.query.join(Pet).filter(
         Pet.owner_id == owner_id
     ).order_by(Appointment.scheduled_at.desc()).all()
+    medicines = Medicine.query.filter_by(in_stock=True).order_by(Medicine.name).all()
+    cart = CartItem.query.filter_by(owner_id=owner_id).all()
+    cart_total = sum(item.total() for item in cart)
     return render_template('client_dashboard.html', owner=owner,
                            active_appointments=active_appointments,
-                           history_appointments=history_appointments)
+                           history_appointments=history_appointments,
+                           medicines=medicines, cart=cart, cart_total=cart_total)
 
 @app.route('/client/<int:owner_id>/book', methods=['POST'])
 def client_book(owner_id):
@@ -202,6 +190,52 @@ def client_book(owner_id):
         db.session.add(Appointment(pet_id=pet_id, scheduled_at=scheduled_at, reason=reason, status='scheduled'))
         db.session.commit()
     return redirect(url_for('client_dashboard', owner_id=owner_id))
+
+@app.route('/client/<int:owner_id>/cart/add/<int:medicine_id>', methods=['POST'])
+def add_to_cart(owner_id, medicine_id):
+    if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
+        return redirect(url_for('login'))
+    medicine = Medicine.query.get_or_404(medicine_id)
+    item = CartItem.query.filter_by(owner_id=owner_id, medicine_id=medicine_id).first()
+    if item:
+        item.quantity += 1
+    else:
+        db.session.add(CartItem(owner_id=owner_id, medicine_id=medicine_id, quantity=1))
+    db.session.commit()
+    return redirect(url_for('client_dashboard', owner_id=owner_id) + '#cart')
+
+@app.route('/client/<int:owner_id>/cart/item/<int:item_id>/update', methods=['POST'])
+def update_cart_item(owner_id, item_id):
+    if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
+        return redirect(url_for('login'))
+    item = CartItem.query.get_or_404(item_id)
+    if item.owner_id != owner_id:
+        return redirect(url_for('client_dashboard', owner_id=owner_id))
+    qty = int(request.form.get('quantity', 1))
+    if qty <= 0:
+        db.session.delete(item)
+    else:
+        item.quantity = qty
+    db.session.commit()
+    return redirect(url_for('client_dashboard', owner_id=owner_id) + '#cart')
+
+@app.route('/client/<int:owner_id>/cart/item/<int:item_id>/delete', methods=['POST'])
+def delete_cart_item(owner_id, item_id):
+    if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
+        return redirect(url_for('login'))
+    item = CartItem.query.get_or_404(item_id)
+    if item.owner_id == owner_id:
+        db.session.delete(item)
+        db.session.commit()
+    return redirect(url_for('client_dashboard', owner_id=owner_id) + '#cart')
+
+@app.route('/client/<int:owner_id>/cart/clear', methods=['POST'])
+def clear_cart(owner_id):
+    if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
+        return redirect(url_for('login'))
+    CartItem.query.filter_by(owner_id=owner_id).delete()
+    db.session.commit()
+    return redirect(url_for('client_dashboard', owner_id=owner_id) + '#cart')
 
 @app.route('/pet/<int:pet_id>')
 def pet_card(pet_id):
@@ -334,6 +368,32 @@ def delete_vaccination(vacc_id):
     db.session.delete(vacc)
     db.session.commit()
     return redirect(url_for('pet_card', pet_id=pet_id))
+
+@app.route('/form/medicine', methods=['POST'])
+def form_medicine():
+    if session.get('user_type') != 'staff':
+        return redirect(url_for('login'))
+    photo_filename = save_photo(request.files.get('photo'))
+    db.session.add(Medicine(
+        name=request.form['name'],
+        purpose=request.form.get('purpose'),
+        description=request.form.get('description'),
+        price=float(request.form.get('price') or 0),
+        photo=photo_filename,
+        in_stock=bool(request.form.get('in_stock'))
+    ))
+    db.session.commit()
+    return redirect(url_for('admin_index'))
+
+@app.route('/medicine/<int:medicine_id>/delete', methods=['POST'])
+def delete_medicine(medicine_id):
+    if session.get('user_type') != 'staff':
+        return redirect(url_for('login'))
+    medicine = Medicine.query.get_or_404(medicine_id)
+    delete_old_photo(medicine.photo)
+    db.session.delete(medicine)
+    db.session.commit()
+    return redirect(url_for('admin_index'))
 
 if __name__ == '__main__':
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)

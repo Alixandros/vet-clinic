@@ -65,3 +65,22 @@ CREATE TABLE IF NOT EXISTS vaccinations (
     created_at TEXT,
     FOREIGN KEY (pet_id) REFERENCES pets(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS medicines (
+    id INTEGER PRIMARY KEY,
+    name VARCHAR(200) NOT NULL,
+    purpose VARCHAR(200),
+    description TEXT,
+    price DOUBLE PRECISION NOT NULL DEFAULT 0,
+    photo VARCHAR(255),
+    in_stock BOOLEAN DEFAULT TRUE
+);
+
+CREATE TABLE IF NOT EXISTS cart_items (
+    id INTEGER PRIMARY KEY,
+    owner_id INTEGER NOT NULL,
+    medicine_id INTEGER NOT NULL,
+    quantity INTEGER NOT NULL DEFAULT 1,
+    FOREIGN KEY (owner_id) REFERENCES owners(id) ON DELETE CASCADE,
+    FOREIGN KEY (medicine_id) REFERENCES medicines(id) ON DELETE CASCADE
+);
