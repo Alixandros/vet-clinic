@@ -5,13 +5,12 @@ import secrets
 from datetime import datetime
 from flask import Flask, render_template, request, redirect, url_for, session
 from werkzeug.utils import secure_filename
-from models import db, Owner, Pet, Appointment, Staff, Vaccination, Medicine, CartItem
-from db_config import init_db_config, test_connection
+from models import (db, Owner, Pet, Appointment, Staff, Vaccination, Medicine, CartItem, Order, OrderItem, AnimalFact, VetReference)
+from db_config import init_db_config
 
 app = Flask(__name__)
 app.secret_key = 'super_secret_vet_key_12345'
 init_db_config(app, db)
-
 app.config['UPLOAD_FOLDER'] = os.path.join(app.root_path, 'static', 'uploads')
 app.config['MAX_CONTENT_LENGTH'] = 5 * 1024 * 1024
 
@@ -60,13 +59,16 @@ def login():
             session['user_name'] = staff.full_name
             session['staff_id'] = staff.id
             return redirect(url_for('admin_index'))
+
         owner = Owner.query.filter(Owner.phone.ilike(f"%{login_input}%")).first()
         if owner and owner.password_hash == hashed_input:
             session['user_type'] = 'client'
             session['owner_id'] = owner.id
             session['user_name'] = owner.full_name
             return redirect(url_for('client_dashboard', owner_id=owner.id))
+
         return render_template('login.html', error="Неверный логин/телефон или пароль")
+
     return render_template('login.html')
 
 @app.route('/logout')
@@ -76,52 +78,26 @@ def logout():
 
 @app.route('/vet-references')
 def vet_references():
-    references = [
-        {'title': 'Бешенство', 'animal': 'Собаки, кошки, лисы',
-         'symptoms': 'Агрессия или сильная пугливость, слюнотечение, паралич.',
-         'action': 'Немедленно изолировать животное и обратиться к врачу. Вакцинация обязательна.'},
-        {'title': 'Парвовирусный энтерит', 'animal': 'Собаки (особенно щенки)',
-         'symptoms': 'Рвота, кровавый понос, отказ от еды, вялость.',
-         'action': 'Срочная госпитализация. Обезвоживание опасно для жизни.'},
-        {'title': 'Панлейкопения (кошачья чумка)', 'animal': 'Кошки',
-         'symptoms': 'Высокая температура, рвота, отказ от воды, угнетение.',
-         'action': 'Немедленно к ветеринару. Болезнь очень заразна.'},
-        {'title': 'Лишай', 'animal': 'Кошки, собаки, грызуны',
-         'symptoms': 'Круглые залысины, шелушение кожи, ломкая шерсть.',
-         'action': 'Обратиться к врачу, изолировать животное, обработать помещение.'},
-        {'title': 'Отравление', 'animal': 'Любые питомцы',
-         'symptoms': 'Слюнотечение, судороги, рвота, потеря сознания.',
-         'action': 'Срочно в клинику. Не давать молоко/активированный уголь без совета врача.'},
-        {'title': 'Тепловой удар', 'animal': 'Собаки, грызуны',
-         'symptoms': 'Частое дыхание, вялость, высокая температура, синюшный язык.',
-         'action': 'Смочить прохладной водой, в тень, срочно к врачу.'},
-    ]
+    references = VetReference.query.order_by(VetReference.id).all()
     return render_template('vet_references.html', references=references)
 
 @app.route('/animal-facts')
 def animal_facts():
-    facts = [
-        {'animal': 'Кошки', 'fact': 'Кошки спят около 16 часов в сутки, чтобы экономить энергию для охоты.'},
-        {'animal': 'Собаки', 'fact': 'Собаки чувствуют запах в 10 000–100 000 раз лучше человека.'},
-        {'animal': 'Попугаи', 'fact': 'Некоторые попугаи способны запоминать до 1000 слов и использовать их по смыслу.'},
-        {'animal': 'Кролики', 'fact': 'Кролики не могут рвать, поэтому грызут морковь и сено.'},
-        {'animal': 'Хомяки', 'fact': 'У хомяков есть защёчные мешки, куда они помещают запасы еды.'},
-        {'animal': 'Черепахи', 'fact': 'Черепахи могут жить без еды несколько месяцев, но вода им необходима.'},
-        {'animal': 'Лошади', 'fact': 'Лошади не могут дышать через рот, только через нос.'},
-        {'animal': 'Коровы', 'fact': 'Коровы имеют лучших друзей и испытывают стресс при разлуке.'},
-        {'animal': 'Свиньи', 'fact': 'Свиньи очень умны и узнают себя в зеркале.'},
-        {'animal': 'Кошки', 'fact': 'Мурлыканье кошки помогает ей восстанавливаться после стресса.'},
-    ]
+    facts = AnimalFact.query.order_by(AnimalFact.id).all()
     return render_template('animal_facts.html', facts=facts)
 
 @app.route('/admin')
 def admin_index():
     if session.get('user_type') != 'staff':
         return redirect(url_for('login'))
+
     staff_list = Staff.query.all() if session.get('role') == 'admin' else []
-    active_appointments = Appointment.query.filter(Appointment.status != 'cancelled').order_by(Appointment.scheduled_at).all()
+    active_appointments = Appointment.query.filter(
+        Appointment.status != 'cancelled'
+    ).order_by(Appointment.scheduled_at).all()
     new_owner_pass = session.pop('new_owner_pass', None)
     new_staff_pass = session.pop('new_staff_pass', None)
+    orders_count = Order.query.count()
     return render_template(
         'admin_index.html',
         owners=Owner.query.order_by(Owner.id.desc()).all(),
@@ -130,13 +106,25 @@ def admin_index():
         staff_list=staff_list,
         new_owner_pass=new_owner_pass,
         new_staff_pass=new_staff_pass,
-        medicines=Medicine.query.order_by(Medicine.id.desc()).all()
+        medicines=Medicine.query.order_by(Medicine.id.desc()).all(),
+        orders=Order.query.order_by(Order.id.desc()).all(),
+        orders_count=orders_count,
+        facts=AnimalFact.query.order_by(AnimalFact.id.desc()).all(),
+        references=VetReference.query.order_by(VetReference.id.desc()).all()
     )
+
+@app.route('/admin/orders')
+def admin_orders():
+    if session.get('user_type') != 'staff':
+        return redirect(url_for('login'))
+    orders = Order.query.order_by(Order.id.desc()).all()
+    return render_template('admin_orders.html', orders=orders)
 
 @app.route('/form/staff', methods=['POST'])
 def form_staff():
     if session.get('role') != 'admin':
         return redirect(url_for('admin_index'))
+
     username = request.form['username']
     full_name = request.form['full_name']
     role = request.form['role']
@@ -144,28 +132,41 @@ def form_staff():
     if Staff.query.filter_by(username=username).first():
         session['new_staff_pass'] = f"Ошибка: Логин '{username}' уже занят!"
     else:
-        db.session.add(Staff(username=username, password_hash=hash_password(password), full_name=full_name, role=role))
+        db.session.add(Staff(
+            username=username,
+            password_hash=hash_password(password),
+            full_name=full_name,
+            role=role
+        ))
         db.session.commit()
-        session['new_staff_pass'] = f"Сотрудник {full_name} добавлен! Логин: {username}, Пароль: {password}"
+        session['new_staff_pass'] = (
+            f"Сотрудник {full_name} добавлен! "
+            f"Логин: {username}, Пароль: {password}"
+        )
+
     return redirect(url_for('admin_index'))
 
 @app.route('/staff/<int:staff_id>/delete', methods=['POST'])
 def delete_staff(staff_id):
     if session.get('role') != 'admin':
         return redirect(url_for('admin_index'))
+
     staff = Staff.query.get_or_404(staff_id)
     if staff.username != 'admin':
         db.session.delete(staff)
         db.session.commit()
+
     return redirect(url_for('admin_index'))
 
 @app.route('/client/<int:owner_id>')
 def client_dashboard(owner_id):
     if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
         return redirect(url_for('login'))
+
     owner = Owner.query.get_or_404(owner_id)
     active_appointments = Appointment.query.join(Pet).filter(
-        Pet.owner_id == owner_id, Appointment.status == 'scheduled'
+        Pet.owner_id == owner_id,
+        Appointment.status == 'scheduled'
     ).order_by(Appointment.scheduled_at).all()
     history_appointments = Appointment.query.join(Pet).filter(
         Pet.owner_id == owner_id
@@ -173,34 +174,59 @@ def client_dashboard(owner_id):
     medicines = Medicine.query.filter_by(in_stock=True).order_by(Medicine.name).all()
     cart = CartItem.query.filter_by(owner_id=owner_id).all()
     cart_total = sum(item.total() for item in cart)
-    return render_template('client_dashboard.html', owner=owner,
-                           active_appointments=active_appointments,
-                           history_appointments=history_appointments,
-                           medicines=medicines, cart=cart, cart_total=cart_total)
+    orders_count = Order.query.filter_by(owner_id=owner_id).count()
+    return render_template(
+        'client_dashboard.html',
+        owner=owner,
+        active_appointments=active_appointments,
+        history_appointments=history_appointments,
+        medicines=medicines,
+        cart=cart,
+        cart_total=cart_total,
+        orders_count=orders_count
+    )
 
 @app.route('/client/<int:owner_id>/book', methods=['POST'])
 def client_book(owner_id):
     if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
         return redirect(url_for('login'))
+
     pet_id = int(request.form['pet_id'])
     scheduled_at = request.form['scheduled_at']
     reason = request.form.get('reason')
     pet = Pet.query.filter_by(id=pet_id, owner_id=owner_id).first()
     if pet:
-        db.session.add(Appointment(pet_id=pet_id, scheduled_at=scheduled_at, reason=reason, status='scheduled'))
+        db.session.add(Appointment(
+            pet_id=pet_id,
+            scheduled_at=scheduled_at,
+            reason=reason,
+            status='scheduled'
+        ))
         db.session.commit()
+
     return redirect(url_for('client_dashboard', owner_id=owner_id))
 
 @app.route('/client/<int:owner_id>/cart/add/<int:medicine_id>', methods=['POST'])
 def add_to_cart(owner_id, medicine_id):
     if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
         return redirect(url_for('login'))
-    medicine = Medicine.query.get_or_404(medicine_id)
-    item = CartItem.query.filter_by(owner_id=owner_id, medicine_id=medicine_id).first()
+
+    Medicine.query.get_or_404(medicine_id)
+
+    item = CartItem.query.filter_by(
+        owner_id=owner_id,
+        medicine_id=medicine_id
+    ).first()
+
     if item:
         item.quantity += 1
     else:
-        db.session.add(CartItem(owner_id=owner_id, medicine_id=medicine_id, quantity=1))
+        db.session.add(CartItem(
+            owner_id=owner_id,
+            medicine_id=medicine_id,
+            quantity=1
+        ))
+
     db.session.commit()
     return redirect(url_for('client_dashboard', owner_id=owner_id) + '#cart')
 
@@ -208,14 +234,17 @@ def add_to_cart(owner_id, medicine_id):
 def update_cart_item(owner_id, item_id):
     if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
         return redirect(url_for('login'))
+
     item = CartItem.query.get_or_404(item_id)
     if item.owner_id != owner_id:
         return redirect(url_for('client_dashboard', owner_id=owner_id))
+
     qty = int(request.form.get('quantity', 1))
     if qty <= 0:
         db.session.delete(item)
     else:
         item.quantity = qty
+
     db.session.commit()
     return redirect(url_for('client_dashboard', owner_id=owner_id) + '#cart')
 
@@ -223,19 +252,67 @@ def update_cart_item(owner_id, item_id):
 def delete_cart_item(owner_id, item_id):
     if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
         return redirect(url_for('login'))
+
     item = CartItem.query.get_or_404(item_id)
     if item.owner_id == owner_id:
         db.session.delete(item)
         db.session.commit()
+
     return redirect(url_for('client_dashboard', owner_id=owner_id) + '#cart')
 
 @app.route('/client/<int:owner_id>/cart/clear', methods=['POST'])
 def clear_cart(owner_id):
     if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
         return redirect(url_for('login'))
+
     CartItem.query.filter_by(owner_id=owner_id).delete()
     db.session.commit()
     return redirect(url_for('client_dashboard', owner_id=owner_id) + '#cart')
+
+@app.route('/client/<int:owner_id>/order', methods=['POST'])
+def place_order(owner_id):
+    if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
+        return redirect(url_for('login'))
+
+    cart = CartItem.query.filter_by(owner_id=owner_id).all()
+    if not cart:
+        return redirect(url_for('client_dashboard', owner_id=owner_id) + '#cart')
+
+    order = Order(
+        owner_id=owner_id,
+        created_at=datetime.now().strftime('%Y-%m-%d %H:%M'),
+        status='new',
+        total=0
+    )
+    db.session.add(order)
+    db.session.flush()
+    total_sum = 0
+    for item in cart:
+        med = item.medicine
+        oi = OrderItem(
+            order_id=order.id,
+            medicine_id=med.id,
+            medicine_name=med.name,
+            price=med.price or 0,
+            quantity=item.quantity
+        )
+        db.session.add(oi)
+        total_sum += (med.price or 0) * item.quantity
+
+    order.total = total_sum
+    CartItem.query.filter_by(owner_id=owner_id).delete()
+    db.session.commit()
+
+    return redirect(url_for('client_orders', owner_id=owner_id))
+
+@app.route('/client/<int:owner_id>/orders')
+def client_orders(owner_id):
+    if session.get('user_type') != 'client' or session.get('owner_id') != owner_id:
+        return redirect(url_for('login'))
+
+    owner = Owner.query.get_or_404(owner_id)
+    orders = Order.query.filter_by(owner_id=owner_id).order_by(Order.id.desc()).all()
+    return render_template('client_orders.html', owner=owner, orders=orders)
 
 @app.route('/pet/<int:pet_id>')
 def pet_card(pet_id):
@@ -250,7 +327,9 @@ def owner_card(owner_id):
 @app.route('/pet/<int:pet_id>/history')
 def pet_history(pet_id):
     pet = Pet.query.get_or_404(pet_id)
-    appointments = Appointment.query.filter_by(pet_id=pet.id).order_by(Appointment.scheduled_at.desc()).all()
+    appointments = Appointment.query.filter_by(
+        pet_id=pet.id
+    ).order_by(Appointment.scheduled_at.desc()).all()
     return render_template('pet_history.html', pet=pet, appointments=appointments)
 
 @app.route('/appointment/<int:appt_id>/note', methods=['POST'])
@@ -272,6 +351,7 @@ def edit_pet(pet_id):
     if new_photo:
         delete_old_photo(pet.photo)
         pet.photo = new_photo
+
     db.session.commit()
     return redirect(url_for('pet_card', pet_id=pet.id))
 
@@ -285,6 +365,7 @@ def edit_owner(owner_id):
     if new_photo:
         delete_old_photo(owner.photo)
         owner.photo = new_photo
+
     db.session.commit()
     return redirect(url_for('owner_card', owner_id=owner.id))
 
@@ -298,7 +379,9 @@ def form_owner():
         password_hash=hash_password(password)
     ))
     db.session.commit()
-    session['new_owner_pass'] = f"Клиент добавлен! Телефон: {request.form['phone']}, Пароль: {password}"
+    session['new_owner_pass'] = (
+        f"Клиент добавлен! Телефон: {request.form['phone']}, Пароль: {password}"
+    )
     return redirect(url_for('admin_index'))
 
 @app.route('/form/pet', methods=['POST'])
@@ -335,6 +418,7 @@ def form_appointment_action(appt_id, action):
         a.status = 'done'
     elif action == 'reopen':
         a.status = 'scheduled'
+
     db.session.commit()
     return redirect(url_for('admin_index'))
 
@@ -342,6 +426,7 @@ def form_appointment_action(appt_id, action):
 def add_vaccination(pet_id):
     if session.get('user_type') != 'staff':
         return redirect(url_for('login'))
+
     pet = Pet.query.get_or_404(pet_id)
     vaccine_name = request.form.get('vaccine_name', '').strip()
     vaccinated_at = request.form.get('vaccinated_at', '').strip()
@@ -357,12 +442,14 @@ def add_vaccination(pet_id):
             created_at=datetime.now().strftime('%Y-%m-%d %H:%M')
         ))
         db.session.commit()
+
     return redirect(url_for('pet_card', pet_id=pet.id))
 
 @app.route('/vaccination/<int:vacc_id>/delete', methods=['POST'])
 def delete_vaccination(vacc_id):
     if session.get('user_type') != 'staff':
         return redirect(url_for('login'))
+
     vacc = Vaccination.query.get_or_404(vacc_id)
     pet_id = vacc.pet_id
     db.session.delete(vacc)
@@ -373,6 +460,7 @@ def delete_vaccination(vacc_id):
 def form_medicine():
     if session.get('user_type') != 'staff':
         return redirect(url_for('login'))
+
     photo_filename = save_photo(request.files.get('photo'))
     db.session.add(Medicine(
         name=request.form['name'],
@@ -389,11 +477,109 @@ def form_medicine():
 def delete_medicine(medicine_id):
     if session.get('user_type') != 'staff':
         return redirect(url_for('login'))
+
     medicine = Medicine.query.get_or_404(medicine_id)
     delete_old_photo(medicine.photo)
     db.session.delete(medicine)
     db.session.commit()
     return redirect(url_for('admin_index'))
+
+@app.route('/order/<int:order_id>/delete', methods=['POST'])
+def delete_order(order_id):
+    if session.get('user_type') != 'staff':
+        return redirect(url_for('login'))
+
+    order = Order.query.get_or_404(order_id)
+    db.session.delete(order)
+    db.session.commit()
+
+    return redirect(request.referrer or url_for('admin_orders'))
+
+@app.route('/form/fact', methods=['POST'])
+def form_fact():
+    if session.get('role') != 'admin':
+        return redirect(url_for('admin_index'))
+
+    photo_filename = save_photo(request.files.get('photo'))
+    db.session.add(AnimalFact(
+        animal=request.form['animal'],
+        fact=request.form['fact'],
+        photo=photo_filename
+    ))
+    db.session.commit()
+    return redirect(url_for('admin_index') + '#facts')
+
+@app.route('/fact/<int:fact_id>/edit', methods=['POST'])
+def edit_fact(fact_id):
+    if session.get('role') != 'admin':
+        return redirect(url_for('admin_index'))
+
+    fact = AnimalFact.query.get_or_404(fact_id)
+    fact.animal = request.form['animal']
+    fact.fact = request.form['fact']
+    new_photo = save_photo(request.files.get('photo'))
+    if new_photo:
+        delete_old_photo(fact.photo)
+        fact.photo = new_photo
+
+    db.session.commit()
+    return redirect(url_for('admin_index') + '#facts')
+
+@app.route('/fact/<int:fact_id>/delete', methods=['POST'])
+def delete_fact(fact_id):
+    if session.get('role') != 'admin':
+        return redirect(url_for('admin_index'))
+
+    fact = AnimalFact.query.get_or_404(fact_id)
+    delete_old_photo(fact.photo)
+    db.session.delete(fact)
+    db.session.commit()
+    return redirect(url_for('admin_index') + '#facts')
+
+@app.route('/form/reference', methods=['POST'])
+def form_reference():
+    if session.get('role') != 'admin':
+        return redirect(url_for('admin_index'))
+
+    photo_filename = save_photo(request.files.get('photo'))
+    db.session.add(VetReference(
+        title=request.form['title'],
+        animal=request.form.get('animal'),
+        symptoms=request.form.get('symptoms'),
+        action=request.form.get('action'),
+        photo=photo_filename
+    ))
+    db.session.commit()
+    return redirect(url_for('admin_index') + '#references')
+
+@app.route('/reference/<int:ref_id>/edit', methods=['POST'])
+def edit_reference(ref_id):
+    if session.get('role') != 'admin':
+        return redirect(url_for('admin_index'))
+
+    ref = VetReference.query.get_or_404(ref_id)
+    ref.title = request.form['title']
+    ref.animal = request.form.get('animal')
+    ref.symptoms = request.form.get('symptoms')
+    ref.action = request.form.get('action')
+    new_photo = save_photo(request.files.get('photo'))
+    if new_photo:
+        delete_old_photo(ref.photo)
+        ref.photo = new_photo
+
+    db.session.commit()
+    return redirect(url_for('admin_index') + '#references')
+
+@app.route('/reference/<int:ref_id>/delete', methods=['POST'])
+def delete_reference(ref_id):
+    if session.get('role') != 'admin':
+        return redirect(url_for('admin_index'))
+
+    ref = VetReference.query.get_or_404(ref_id)
+    delete_old_photo(ref.photo)
+    db.session.delete(ref)
+    db.session.commit()
+    return redirect(url_for('admin_index') + '#references')
 
 if __name__ == '__main__':
     os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)

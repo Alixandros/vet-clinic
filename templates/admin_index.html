@@ -3,19 +3,31 @@
 
 {% if new_owner_pass %}
 <div class="card" style="grid-column: span 2; background: #d4edda; border: 1px solid #c3e6cb;">
-    <strong>Внимание!</strong> {{ new_owner_pass }} <br><em>(Скопируйте и передайте клиенту. Больше этот пароль не появится)</em>
+    <strong>Внимание!</strong> {{ new_owner_pass }}
+    <br><em>(Скопируйте и передайте клиенту. Больше этот пароль не появится)</em>
 </div>
 {% endif %}
 
 {% if new_staff_pass %}
 <div class="card" style="grid-column: span 2; background: #d4edda; border: 1px solid #c3e6cb;">
-    <strong>Внимание!</strong> {{ new_staff_pass }} <br><em>(Скопируйте и передайте врачу)</em>
+    <strong>Внимание!</strong> {{ new_staff_pass }}
+    <br><em>(Скопируйте и передайте врачу)</em>
 </div>
 {% endif %}
 
 <div class="card" style="grid-column: span 2; display: flex; justify-content: space-between; align-items: center; background: #f0f4f8;">
     <h2 style="margin: 0; font-size: 16px;">Панель сотрудника (Роль: {{ session.role }})</h2>
-    <a href="/logout" style="background: #c0392b; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px; font-size: 14px;">Выйти</a>
+
+    <div style="display: flex; gap: 10px; align-items: center;">
+        <a href="/admin/orders"
+           style="background: #2a7a5c; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px; font-size: 14px;">
+            Заказы клиентов ({{ orders_count }})
+        </a>
+        <a href="/logout"
+           style="background: #c0392b; color: white; padding: 8px 15px; text-decoration: none; border-radius: 5px; font-size: 14px;">
+            Выйти
+        </a>
+    </div>
 </div>
 
 <section>
@@ -35,6 +47,7 @@
   {% if session.role == 'admin' %}
   <div class="card" style="border: 2px solid #2a7a5c;">
     <h2 style="color: #2a7a5c;">Управление врачами</h2>
+
     <form method="post" action="/form/staff" style="margin-bottom: 20px;">
       <label>Логин</label>
       <input name="username" required placeholder="например, dr_ivanov">
@@ -47,7 +60,7 @@
       </select>
       <button type="submit" style="background: #6c7a89;">Добавить врача</button>
     </form>
-    
+
     <h3>Список сотрудников:</h3>
     <table style="font-size: 13px;">
       <tr><th>ФИО</th><th>Логин</th><th>Роль</th><th></th></tr>
@@ -59,7 +72,8 @@
         <td>
           {% if s.username != 'admin' %}
           <form method="post" action="/staff/{{ s.id }}/delete" style="display:inline;">
-            <button class="small danger" type="submit" onclick="return confirm('Удалить врача?')">Удалить</button>
+            <button class="small danger" type="submit"
+                    onclick="return confirm('Удалить врача?')">Удалить</button>
           </form>
           {% endif %}
         </td>
@@ -97,7 +111,24 @@
     </form>
   </div>
 
-    <div class="card">
+  <div class="card">
+    <h2>Запись на приём</h2>
+    <form method="post" action="/form/appointment">
+      <label>Питомец</label>
+      <select name="pet_id" required>
+        {% for p in pets %}
+          <option value="{{ p.id }}">{{ p.name }} ({{ p.owner.full_name if p.owner else '—' }})</option>
+        {% endfor %}
+      </select>
+      <label>Дата и время</label>
+      <input name="scheduled_at" type="datetime-local" required>
+      <label>Причина</label>
+      <input name="reason">
+      <button type="submit">Записать</button>
+    </form>
+  </div>
+
+  <div class="card">
     <h2>Новое лекарство</h2>
     <form method="post" action="/form/medicine" enctype="multipart/form-data">
       <label>Название</label>
@@ -117,51 +148,83 @@
     </form>
   </div>
 
-  <div class="card">
-    <h2>Лекарства</h2>
-    <table>
-      <thead><tr><th>#</th><th>Фото</th><th>Название</th><th>Для кого / от чего</th><th>Цена</th><th></th></tr></thead>
-      <tbody>
-        {% for m in medicines %}
-        <tr>
-          <td>{{ m.id }}</td>
-          <td>
-            {% if m.photo %}
-              <img src="{{ url_for('static', filename='uploads/' + m.photo) }}" style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px;">
-            {% else %}
-              <span style="color:#999; font-size:12px;">Нет фото</span>
-            {% endif %}
-          </td>
-          <td>{{ m.name }}</td>
-          <td>{{ m.purpose or '—' }}</td>
-          <td>{{ '%.2f'|format(m.price) }} ₽</td>
-          <td>
-            <form method="post" action="/medicine/{{ m.id }}/delete" style="display:inline;">
-              <button class="small danger" type="submit" onclick="return confirm('Удалить лекарство?')">Удалить</button>
-            </form>
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
+  {% if session.role == 'admin' %}
+  <div class="card" id="facts" style="border: 2px solid #2a7a5c;">
+    <h2 style="color: #2a7a5c;">Факты о животных</h2>
+    <form method="post" action="/form/fact" enctype="multipart/form-data" style="margin-bottom: 20px;">
+      <label>Животное</label>
+      <input name="animal" required placeholder="Например: Кошки">
+      <label>Факт</label>
+      <textarea name="fact" required></textarea>
+      <label>Фото животного</label>
+      <input name="photo" type="file" accept="image/*">
+      <button type="submit">Добавить факт</button>
+    </form>
+
+    {% for f in facts %}
+    <div style="border:1px solid #eee; border-radius:8px; padding:10px; margin-bottom:10px;">
+      <form method="post" action="/fact/{{ f.id }}/edit" enctype="multipart/form-data">
+        <label>Животное</label>
+        <input name="animal" value="{{ f.animal }}" required>
+        <label>Факт</label>
+        <textarea name="fact" required>{{ f.fact }}</textarea>
+        {% if f.photo %}
+          <img src="{{ url_for('static', filename='uploads/' + f.photo) }}"
+               style="width:100%; max-width:200px; height:120px; object-fit:cover; border-radius:6px; margin-bottom:8px;">
+        {% endif %}
+        <label>Заменить фото</label>
+        <input name="photo" type="file" accept="image/*">
+        <button type="submit" class="small secondary">Сохранить</button>
+      </form>
+      <form method="post" action="/fact/{{ f.id }}/delete" style="margin-top:6px;">
+        <button class="small danger" type="submit" onclick="return confirm('Удалить факт?')">Удалить</button>
+      </form>
+    </div>
+    {% endfor %}
   </div>
 
-  <div class="card">
-    <h2>Запись на приём</h2>
-    <form method="post" action="/form/appointment">
-      <label>Питомец</label>
-      <select name="pet_id" required>
-        {% for p in pets %}
-          <option value="{{ p.id }}">{{ p.name }} ({{ p.owner.full_name if p.owner else '—' }})</option>
-        {% endfor %}
-      </select>
-      <label>Дата и время</label>
-      <input name="scheduled_at" type="datetime-local" required>
-      <label>Причина</label>
-      <input name="reason">
-      <button type="submit">Записать</button>
+  <div class="card" id="references" style="border: 2px solid #2a7a5c;">
+    <h2 style="color: #2a7a5c;">Ветеринарные справки</h2>
+    <form method="post" action="/form/reference" enctype="multipart/form-data" style="margin-bottom: 20px;">
+      <label>Заболевание</label>
+      <input name="title" required placeholder="Например: Бешенство">
+      <label>Кто болеет</label>
+      <input name="animal" placeholder="Собаки, кошки, лисы">
+      <label>Симптомы</label>
+      <textarea name="symptoms"></textarea>
+      <label>Что делать</label>
+      <textarea name="action"></textarea>
+      <label>Фото</label>
+      <input name="photo" type="file" accept="image/*">
+      <button type="submit">Добавить справку</button>
     </form>
+
+    {% for r in references %}
+    <div style="border:1px solid #eee; border-radius:8px; padding:10px; margin-bottom:10px;">
+      <form method="post" action="/reference/{{ r.id }}/edit" enctype="multipart/form-data">
+        <label>Заболевание</label>
+        <input name="title" value="{{ r.title }}" required>
+        <label>Кто болеет</label>
+        <input name="animal" value="{{ r.animal or '' }}">
+        <label>Симптомы</label>
+        <textarea name="symptoms">{{ r.symptoms or '' }}</textarea>
+        <label>Что делать</label>
+        <textarea name="action">{{ r.action or '' }}</textarea>
+        {% if r.photo %}
+          <img src="{{ url_for('static', filename='uploads/' + r.photo) }}"
+               style="width:100%; max-width:200px; height:120px; object-fit:cover; border-radius:6px; margin-bottom:8px;">
+        {% endif %}
+        <label>Заменить фото</label>
+        <input name="photo" type="file" accept="image/*">
+        <button type="submit" class="small secondary">Сохранить</button>
+      </form>
+      <form method="post" action="/reference/{{ r.id }}/delete" style="margin-top:6px;">
+        <button class="small danger" type="submit" onclick="return confirm('Удалить справку?')">Удалить</button>
+      </form>
+    </div>
+    {% endfor %}
   </div>
+  {% endif %}
 </section>
 
 <section>
@@ -169,8 +232,10 @@
     <h2>Записи</h2>
     <table>
       <thead>
-        <tr><th>#</th><th>Питомец</th><th>Владелец</th><th>Когда</th>
-            <th>Статус</th><th>Причина</th><th>Действия</th></tr>
+        <tr>
+          <th>#</th><th>Питомец</th><th>Владелец</th><th>Когда</th>
+          <th>Статус</th><th>Причина</th><th>Действия</th>
+        </tr>
       </thead>
       <tbody>
         {% for a in appointments %}
@@ -204,14 +269,18 @@
   <div class="card">
     <h2>Питомцы</h2>
     <table>
-      <thead><tr><th>#</th><th>Фото</th><th>Кличка</th><th>Вид</th><th>Владелец</th></tr></thead>
+      <thead>
+        <tr><th>#</th><th>Фото</th><th>Кличка</th><th>Вид</th><th>Владелец</th></tr>
+      </thead>
       <tbody>
         {% for p in pets %}
         <tr>
           <td>{{ p.id }}</td>
           <td>
             {% if p.photo %}
-              <img src="{{ url_for('static', filename='uploads/' + p.photo) }}" alt="Фото" style="width: 50px; height: 50px; object-fit: cover; border-radius: 50%;">
+              <img src="{{ url_for('static', filename='uploads/' + p.photo) }}"
+                   alt="Фото"
+                   style="width: 50px; height: 50px; object-fit: cover; border-radius: 50%;">
             {% else %}
               <span style="color: #999; font-size: 12px;">Нет фото</span>
             {% endif %}
@@ -236,6 +305,39 @@
           <td><a href="/owner/{{ o.id }}" style="color: #2a7a5c; font-weight: bold;">{{ o.full_name }}</a></td>
           <td>{{ o.phone }}</td>
           <td>{{ o.email or '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>Лекарства</h2>
+    <table>
+      <thead>
+        <tr><th>#</th><th>Фото</th><th>Название</th><th>Для кого / от чего</th><th>Цена</th><th></th></tr>
+      </thead>
+      <tbody>
+        {% for m in medicines %}
+        <tr>
+          <td>{{ m.id }}</td>
+          <td>
+            {% if m.photo %}
+              <img src="{{ url_for('static', filename='uploads/' + m.photo) }}"
+                   style="width: 50px; height: 50px; object-fit: cover; border-radius: 6px;">
+            {% else %}
+              <span style="color:#999; font-size:12px;">Нет фото</span>
+            {% endif %}
+          </td>
+          <td>{{ m.name }}</td>
+          <td>{{ m.purpose or '—' }}</td>
+          <td>{{ '%.2f'|format(m.price) }} ₽</td>
+          <td>
+            <form method="post" action="/medicine/{{ m.id }}/delete" style="display:inline;">
+              <button class="small danger" type="submit"
+                      onclick="return confirm('Удалить лекарство?')">Удалить</button>
+            </form>
+          </td>
         </tr>
         {% endfor %}
       </tbody>

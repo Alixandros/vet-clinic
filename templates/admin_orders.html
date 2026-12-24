@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="grid-column: span 2;">
+    <a href="/admin" style="text-decoration: none; color: #2a7a5c; margin-bottom: 10px; display: inline-block;">
+        &larr; Назад в панель
+    </a>
+    <h2>Заказы клиентов</h2>
+
+    {% if orders %}
+    <table style="font-size: 13px; margin-top: 15px;">
+      <thead>
+        <tr>
+          <th>№</th>
+          <th>Клиент</th>
+          <th>Дата</th>
+          <th>Состав заказа</th>
+          <th>Сумма</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in orders %}
+        <tr>
+          <td>{{ o.id }}</td>
+          <td>
+            {{ o.owner.full_name }}<br>
+            <span style="color:#888; font-size:12px;">{{ o.owner.phone }}</span>
+          </td>
+          <td>{{ o.created_at }}</td>
+          <td>
+            {% for item in o.items %}
+              {{ item.medicine_name }} × {{ item.quantity }}
+              <span style="color:#888;">({{ '%.2f'|format(item.price) }} ₽)</span><br>
+            {% endfor %}
+          </td>
+          <td><strong>{{ '%.2f'|format(o.total) }} ₽</strong></td>
+          <td>
+            <form method="post" action="/order/{{ o.id }}/delete" style="display:inline;">
+              <button class="small danger" type="submit"
+                      onclick="return confirm('Удалить заказ?')">Удалить</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color: #888; margin-top: 15px;">Заказов пока нет.</p>
+    {% endif %}
+</div>
+{% endblock %}

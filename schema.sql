@@ -84,3 +84,39 @@ CREATE TABLE IF NOT EXISTS cart_items (
     FOREIGN KEY (owner_id) REFERENCES owners(id) ON DELETE CASCADE,
     FOREIGN KEY (medicine_id) REFERENCES medicines(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS orders (
+    id SERIAL PRIMARY KEY,
+    owner_id INTEGER NOT NULL,
+    created_at VARCHAR(30) NOT NULL,
+    status VARCHAR(20) NOT NULL DEFAULT 'new',
+    total DOUBLE PRECISION NOT NULL DEFAULT 0,
+    FOREIGN KEY (owner_id) REFERENCES owners(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS order_items (
+    id SERIAL PRIMARY KEY,
+    order_id INTEGER NOT NULL,
+    medicine_id INTEGER NOT NULL,
+    medicine_name VARCHAR(200) NOT NULL,
+    price DOUBLE PRECISION NOT NULL DEFAULT 0,
+    quantity INTEGER NOT NULL DEFAULT 1,
+    FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
+    FOREIGN KEY (medicine_id) REFERENCES medicines(id)
+);
+
+CREATE TABLE IF NOT EXISTS animal_facts (
+    id SERIAL PRIMARY KEY,
+    animal VARCHAR(100) NOT NULL,
+    fact TEXT NOT NULL,
+    photo VARCHAR(255)
+);
+
+CREATE TABLE IF NOT EXISTS vet_references (
+    id SERIAL PRIMARY KEY,
+    title VARCHAR(200) NOT NULL,
+    animal VARCHAR(200),
+    symptoms TEXT,
+    action TEXT,
+    photo VARCHAR(255)
+);

@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="grid-column: span 2;">
+    <a href="/client/{{ owner.id }}" style="text-decoration: none; color: #2a7a5c; margin-bottom: 10px; display: inline-block;">
+        &larr; Назад в личный кабинет
+    </a>
+    <h2>Мои заказы</h2>
+
+    {% if orders %}
+        {% for o in orders %}
+        <div style="border: 1px solid #eee; border-radius: 8px; padding: 15px; margin-bottom: 15px; background: #fff;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <strong>Заказ №{{ o.id }}</strong>
+                <span style="color: #666; font-size: 13px;">{{ o.created_at }}</span>
+            </div>
+            <table style="font-size: 13px;">
+                <thead>
+                    <tr><th>Лекарство</th><th>Цена</th><th>Кол-во</th><th>Сумма</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in o.items %}
+                    <tr>
+                        <td>{{ item.medicine_name }}</td>
+                        <td>{{ '%.2f'|format(item.price) }} ₽</td>
+                        <td>{{ item.quantity }}</td>
+                        <td>{{ '%.2f'|format(item.total()) }} ₽</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <p style="margin-top: 10px; font-weight: bold;">Итого: {{ '%.2f'|format(o.total) }} ₽</p>
+        </div>
+        {% endfor %}
+    {% else %}
+        <p style="color: #888;">У вас пока нет заказов.</p>
+    {% endif %}
+</div>
+{% endblock %}
